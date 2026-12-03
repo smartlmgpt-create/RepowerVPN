@@ -4,6 +4,19 @@
 
 This repository contains the Repower VPN 1.1.0 Android project and build helpers. The matching signed APK and native Xray libraries are provided as assets on the GitHub release. The Android project is apktool-based; some Android bridge classes are supplied as prebuilt DEX files.
 
+[![Latest release](https://img.shields.io/github/v/release/smartlmgpt-create/RepowerVPN?label=release)](https://github.com/smartlmgpt-create/RepowerVPN/releases)
+[![GitHub stars](https://img.shields.io/github/stars/smartlmgpt-create/RepowerVPN?style=social)](https://github.com/smartlmgpt-create/RepowerVPN)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](#download)
+[![Languages](https://img.shields.io/badge/languages-EN%20%7C%20FA%20%7C%20RU-blue)](#features)
+[![Telegram channel](https://img.shields.io/badge/Telegram-Join%20channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/repowervpn)
+
+<p align="center">
+  <img src="docs/images/app-preview.png" alt="Repower VPN app preview; the example server address is obscured" width="360">
+</p>
+<p align="center"><em>App preview — illustrative image; the displayed server address has been obscured.</em></p>
+
+**Guides:** [Install](docs/INSTALLATION.md) · [Roadmap](docs/ROADMAP.md) · [Licensing](docs/LICENSING.md)
+
 ## Features
 
 - VLESS, VMess, Trojan, Shadowsocks, SOCKS, and HTTP configurations
@@ -21,6 +34,16 @@ The [v1.1.0-warp release](https://github.com/smartlmgpt-create/RepowerVPN/releas
 - [`RepowerVpn-1.1.0-native-libraries.zip`](https://github.com/smartlmgpt-create/RepowerVPN/releases/download/v1.1.0-warp/RepowerVpn-1.1.0-native-libraries.zip) — Xray libraries for all supported ABIs
 
 Review and install APK files only if you trust their publisher.
+
+## Installation, roadmap, and licensing
+
+- **Install:** See the [step-by-step Android installation and checksum guide](docs/INSTALLATION.md).
+- **Roadmap:** See [planned work](docs/ROADMAP.md). Roadmap items are proposals, not release commitments; feature requests are welcome via GitHub Issues.
+- **License:** No license has been specified for the original Repower VPN source. See the [licensing notes](docs/LICENSING.md) and bundled [third-party notices](app/assets/LICENSES.txt) before reusing or distributing any part of the project.
+
+## Community
+
+Follow project news and announcements on [Telegram](https://t.me/repowervpn).
 
 ## Build
 
@@ -92,6 +115,16 @@ The signing keystore and its `.idsig` file are intentionally not included. The p
 - [`RepowerVpn-1.1.0-native-libraries.zip`](https://github.com/smartlmgpt-create/RepowerVPN/releases/download/v1.1.0-warp/RepowerVpn-1.1.0-native-libraries.zip) — کتابخانه‌های Xray برای همهٔ ABIهای پشتیبانی‌شده
 
 فقط فایل‌های APK منتشرشده از منبع مورداعتماد خود را بررسی و نصب کنید.
+
+## راهنمای نصب، نقشهٔ راه و مجوز
+
+- **نصب:** راهنمای [نصب مرحله‌به‌مرحلهٔ اندروید و بررسی checksum](docs/INSTALLATION.md) را ببینید.
+- **نقشهٔ راه:** [کارهای پیشنهادی آینده](docs/ROADMAP.md) را ببینید. موارد نقشهٔ راه پیشنهاد هستند، نه تعهد قطعی برای انتشار؛ از پیشنهادها در GitHub Issues استقبال می‌شود.
+- **مجوز:** برای سورس اصلی Repower VPN هنوز مجوزی تعیین نشده است. پیش از استفادهٔ مجدد یا بازنشر هر بخشی از پروژه، [توضیحات مجوزها](docs/LICENSING.md) و [اعلان‌های وابستگی‌های ثالث](app/assets/LICENSES.txt) را بخوانید.
+
+## انجمن و اخبار
+
+خبرها و اطلاعیه‌های پروژه را در [کانال تلگرام Repower VPN](https://t.me/repowervpn) دنبال کنید.
 
 ## ساخت
 
