@@ -12,6 +12,13 @@ KS_ALIAS="${KS_ALIAS:-repower}"
 
 echo "build-tools: $BT"
 
+for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+  if [ ! -s "app/lib/$abi/libgojni.so" ]; then
+    echo "Missing app/lib/$abi/libgojni.so; download the native-libraries ZIP from the GitHub release." >&2
+    exit 1
+  fi
+done
+
 # 1) apktool build
 rm -f Repower-unsigned.apk Repower-aligned.apk
 java -jar "$APKTOOL" b -f --use-aapt2 app -o Repower-unsigned.apk 2>&1 | tail -2

@@ -2,7 +2,7 @@
 
 **Android VPN client with a WebView interface, Xray-based connections, and an optional Cloudflare WARP fallback.**
 
-This repository contains the Repower VPN 1.1.0 Android project, its build helpers, and the matching signed APK. The Android project is an apktool-based project; some Android bridge classes are supplied as prebuilt DEX files.
+This repository contains the Repower VPN 1.1.0 Android project and build helpers. The matching signed APK and native Xray libraries are provided as assets on the GitHub release. The Android project is apktool-based; some Android bridge classes are supplied as prebuilt DEX files.
 
 ## Features
 
@@ -15,7 +15,12 @@ This repository contains the Repower VPN 1.1.0 Android project, its build helper
 
 ## Download
 
-The release APK is [`RepowerVpn-1.1.0-warp.apk`](./RepowerVpn-1.1.0-warp.apk). Review and install APK files only if you trust their publisher.
+The [v1.1.0-warp release](https://github.com/smartlmgpt-create/RepowerVPN/releases/tag/v1.1.0-warp) includes:
+
+- [`RepowerVpn-1.1.0-warp.apk`](https://github.com/smartlmgpt-create/RepowerVPN/releases/download/v1.1.0-warp/RepowerVpn-1.1.0-warp.apk) — signed Android package
+- [`RepowerVpn-1.1.0-native-libraries.zip`](https://github.com/smartlmgpt-create/RepowerVPN/releases/download/v1.1.0-warp/RepowerVpn-1.1.0-native-libraries.zip) — Xray libraries for all supported ABIs
+
+Review and install APK files only if you trust their publisher.
 
 ## Build
 
@@ -39,6 +44,12 @@ bash scripts/build.sh
 
 The script requires `KS_PASS` to be set and does not contain a default signing password. For local testing, use a test key; never publish private signing material.
 
+Before building, download the native-libraries ZIP from the release and extract it from the repository root:
+
+```bash
+unzip RepowerVpn-1.1.0-native-libraries.zip -d app/lib
+```
+
 Optional JavaScript checks (Node.js 18+):
 
 ```bash
@@ -48,7 +59,7 @@ node scripts/x25519_fuzz.js app/assets/index.html
 
 ## Repository contents
 
-- `app/` — apktool Android project, including assets, smali, resources, and native libraries
+- `app/` — apktool Android project, including assets, smali, and resources; native libraries are distributed in the release ZIP
 - `java_src/` — Java sources for additional Android classes
 - `prebuilt/` — DEX files required by the build script
 - `scripts/` — build and validation helpers
@@ -62,7 +73,7 @@ The signing keystore and its `.idsig` file are intentionally not included. The p
 
 **کلاینت VPN اندرویدی با رابط WebView، اتصال مبتنی بر Xray و مسیر جایگزین اختیاری Cloudflare WARP.**
 
-این مخزن شامل پروژه اندرویدی نسخه ۱.۱.۰، ابزارهای ساخت و فایل APK امضاشدهٔ متناظر است. پروژهٔ اندروید بر پایهٔ apktool آماده شده و بعضی کلاس‌های رابط اندروید به‌شکل فایل‌های DEX ازپیش‌ساخته‌شده ارائه شده‌اند.
+این مخزن شامل پروژهٔ اندرویدی نسخهٔ ۱.۱.۰ و ابزارهای ساخت است. فایل APK امضاشده و کتابخانه‌های بومی Xray به‌صورت دارایی‌های صفحهٔ انتشار GitHub ارائه شده‌اند. پروژهٔ اندروید بر پایهٔ apktool آماده شده و بعضی کلاس‌های رابط اندروید به‌شکل فایل‌های DEX ازپیش‌ساخته‌شده ارائه شده‌اند.
 
 ## امکانات
 
@@ -75,7 +86,12 @@ The signing keystore and its `.idsig` file are intentionally not included. The p
 
 ## دریافت
 
-فایل APK نسخهٔ منتشرشده: [`RepowerVpn-1.1.0-warp.apk`](./RepowerVpn-1.1.0-warp.apk). فقط فایل‌های APK منتشرشده از منبع مورداعتماد خود را بررسی و نصب کنید.
+در [انتشار نسخهٔ ۱.۱.۰ وارپ](https://github.com/smartlmgpt-create/RepowerVPN/releases/tag/v1.1.0-warp) این فایل‌ها موجودند:
+
+- [`RepowerVpn-1.1.0-warp.apk`](https://github.com/smartlmgpt-create/RepowerVPN/releases/download/v1.1.0-warp/RepowerVpn-1.1.0-warp.apk) — بستهٔ امضاشدهٔ اندروید
+- [`RepowerVpn-1.1.0-native-libraries.zip`](https://github.com/smartlmgpt-create/RepowerVPN/releases/download/v1.1.0-warp/RepowerVpn-1.1.0-native-libraries.zip) — کتابخانه‌های Xray برای همهٔ ABIهای پشتیبانی‌شده
+
+فقط فایل‌های APK منتشرشده از منبع مورداعتماد خود را بررسی و نصب کنید.
 
 ## ساخت
 
@@ -99,6 +115,12 @@ bash scripts/build.sh
 
 اسکریپت به متغیر `KS_PASS` نیاز دارد و رمز پیش‌فرضی در آن قرار ندارد. برای آزمایش محلی از کلید آزمایشی استفاده کنید و اطلاعات خصوصی امضا را منتشر نکنید.
 
+پیش از بیلد، فایل ZIP کتابخانه‌های بومی را از صفحهٔ انتشار دریافت و از ریشهٔ مخزن استخراج کنید:
+
+```bash
+unzip RepowerVpn-1.1.0-native-libraries.zip -d app/lib
+```
+
 آزمون‌های اختیاری JavaScript (نیازمند Node.js نسخهٔ ۱۸ یا جدیدتر):
 
 ```bash
@@ -108,7 +130,7 @@ node scripts/x25519_fuzz.js app/assets/index.html
 
 ## محتوای مخزن
 
-- `app/` — پروژهٔ اندروید apktool شامل assetها، smali، منابع و کتابخانه‌های بومی
+- `app/` — پروژهٔ اندروید apktool شامل assetها، smali و منابع؛ کتابخانه‌های بومی در ZIP صفحهٔ انتشار هستند
 - `java_src/` — کدهای Java کلاس‌های تکمیلی اندروید
 - `prebuilt/` — فایل‌های DEX موردنیاز اسکریپت ساخت
 - `scripts/` — ابزارهای ساخت و بررسی
