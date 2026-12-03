@@ -39,7 +39,7 @@ Review and install APK files only if you trust their publisher.
 
 - **Install:** See the [step-by-step Android installation and checksum guide](docs/INSTALLATION.md).
 - **Roadmap:** See [planned work](docs/ROADMAP.md). Roadmap items are proposals, not release commitments; feature requests are welcome via GitHub Issues.
-- **License:** No license has been specified for the original Repower VPN source. See the [licensing notes](docs/LICENSING.md) and bundled [third-party notices](app/assets/LICENSES.txt) before reusing or distributing any part of the project.
+- **License:** Original project code is licensed under [MIT](LICENSE). Third-party assets and components keep their own terms; review the [licensing notes](docs/LICENSING.md) and [notices](app/assets/LICENSES.txt).
 
 ## Community
 
@@ -88,7 +88,7 @@ node scripts/x25519_fuzz.js app/assets/index.html
 - `scripts/` — build and validation helpers
 - `CHANGES.md` — project change history (Persian)
 
-The signing keystore and its `.idsig` file are intentionally not included. The project does not currently specify an overall open-source license; third-party notices are in [`app/assets/LICENSES.txt`](./app/assets/LICENSES.txt).
+The signing keystore and its `.idsig` file are intentionally not included. Original project code is licensed under MIT; third-party components remain subject to their own terms in [`app/assets/LICENSES.txt`](./app/assets/LICENSES.txt).
 
 ---
 
@@ -120,7 +120,7 @@ The signing keystore and its `.idsig` file are intentionally not included. The p
 
 - **نصب:** راهنمای [نصب مرحله‌به‌مرحلهٔ اندروید و بررسی checksum](docs/INSTALLATION.md) را ببینید.
 - **نقشهٔ راه:** [کارهای پیشنهادی آینده](docs/ROADMAP.md) را ببینید. موارد نقشهٔ راه پیشنهاد هستند، نه تعهد قطعی برای انتشار؛ از پیشنهادها در GitHub Issues استقبال می‌شود.
-- **مجوز:** برای سورس اصلی Repower VPN هنوز مجوزی تعیین نشده است. پیش از استفادهٔ مجدد یا بازنشر هر بخشی از پروژه، [توضیحات مجوزها](docs/LICENSING.md) و [اعلان‌های وابستگی‌های ثالث](app/assets/LICENSES.txt) را بخوانید.
+- **مجوز:** کد اصلی پروژه با مجوز [MIT](LICENSE) منتشر شده است. اجزا و assetهای شخص‌ثالث تابع مجوزهای خودشان هستند؛ [توضیحات مجوزها](docs/LICENSING.md) و [اعلان‌ها](app/assets/LICENSES.txt) را بخوانید.
 
 ## انجمن و اخبار
 
@@ -169,4 +169,4 @@ node scripts/x25519_fuzz.js app/assets/index.html
 - `scripts/` — ابزارهای ساخت و بررسی
 - `CHANGES.md` — تاریخچهٔ تغییرات پروژه
 
-فایل keystore امضا و فایل `.idsig` عمداً در مخزن قرار نگرفته‌اند. مجوز کلی متن‌باز برای پروژه مشخص نشده است؛ اعلان مجوزهای وابستگی‌های ثالث در [`app/assets/LICENSES.txt`](./app/assets/LICENSES.txt) آمده است.
+فایل keystore امضا و فایل `.idsig` عمداً در مخزن قرار نگرفته‌اند. کد اصلی پروژه با مجوز MIT منتشر شده و اجزای شخص‌ثالث تابع شرایط خودشان هستند؛ اعلان‌های مربوط در [`app/assets/LICENSES.txt`](./app/assets/LICENSES.txt) آمده است.
