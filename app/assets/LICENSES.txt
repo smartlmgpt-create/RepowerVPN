@@ -1,0 +1,9 @@
+PolyVPN v5.0 — bundled licenses
+
+- Vazirmatn font: (c) The Vazirmatn Project Authors, SIL Open Font License 1.1
+  https://github.com/rastikerdar/vazirmatn
+- JetBrainsMono font: (c) JetBrains, SIL Open Font License 1.1
+  https://github.com/JetBrains/JetBrainsMono
+- Xray-core: AGPL-3.0 / MIT dual license, https://github.com/XTLS/Xray-core
+- AndroidLibXrayLite: MIT license, https://github.com/2dust/AndroidLibXrayLite
+- GeoIP/GeoSite data: CC-BY-SA 4.0, https://github.com/v2fly/geoip, https://github.com/v2fly/domain-list-community

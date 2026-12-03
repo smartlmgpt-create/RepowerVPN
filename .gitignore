@@ -1,0 +1,23 @@
+# Build outputs
+*.apk
+*.idsig
+*.unsigned.apk
+*.aligned.apk
+app/build/
+dist/
+
+# Signing keys and credentials
+*.keystore
+*.jks
+.env
+
+# Java output
+*.class
+out/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
