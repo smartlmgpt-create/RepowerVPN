@@ -9,16 +9,23 @@
 // Usage: node check_index_js.js <path/to/index.html>
 'use strict';
 const fs = require('fs');
+const path = require('path');
 const vm = require('vm');
+const { webcrypto } = require('crypto');
 
 const file = process.argv[2];
 if (!file) { console.error('usage: node check_index_js.js <index.html>'); process.exit(2); }
 const html = fs.readFileSync(file, 'utf8');
-const blocks = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
-console.log(`script blocks: ${blocks.length}`);
+const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+const scripts = scriptTags.map(m => {
+  const src = m[1].match(/\bsrc=["']([^"']+)["']/i);
+  return { name: src ? src[1] : `inline-${m.index}.js`,
+    code: src ? fs.readFileSync(path.join(path.dirname(file), src[1].replace(/\//g, path.sep)), 'utf8') : m[2] };
+});
+console.log(`script blocks: ${scripts.length}`);
 
 // 1) syntax
-blocks.forEach((code, i) => new vm.Script(code, { filename: `block${i}.js` }));
+scripts.forEach(script => new vm.Script(script.code, { filename: script.name }));
 console.log('syntax: all blocks parse');
 
 // 2) permissive DOM stubs so the top-level code of the page can run
@@ -42,7 +49,10 @@ function makeEl() {
     apply() { return makeEl(); },
   });
 }
-const storage = {};
+const storage = { polyv5_cfg: JSON.stringify({
+  route: 'smart', ads: true, fail: true, best: true, mtu: 1500, loglevel: 'warning',
+  autoSub: true, bypass: '', warpFb: true,
+}) };
 const sandbox = {
   console, atob, btoa,   // WebView globals the vm context does not have by default
   document: {
@@ -50,6 +60,8 @@ const sandbox = {
     addEventListener() {}, createElement: () => makeEl(),
     body: makeEl(), documentElement: makeEl(), readyState: 'loading', cookie: '',
   },
+  crypto: webcrypto,
+  addEventListener() {},
   navigator: { userAgent: 'node' },
   location: { href: '', search: '', hash: '', reload() {} },
   localStorage: {
@@ -64,14 +76,15 @@ const sandbox = {
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 
-blocks.forEach((code, i) => {
-  try { vm.runInContext(code, sandbox, { filename: `block${i}.js` }); }
-  catch (e) { console.log(`note: block ${i} stopped at top level (DOM stub): ${e.message}`); }
+scripts.forEach(script => {
+  try { vm.runInContext(script.code, sandbox, { filename: script.name }); }
+  catch (e) { console.log(`note: ${script.name} stopped at top level (DOM stub): ${e.message}`); }
 });
 
 const run = code => vm.runInContext(code, sandbox, { filename: 'check.js' });
 let checks = 0;
 const ok = cond => { checks++; if (!cond) throw new Error('check failed: ' + new Error().stack.split('\n')[2]); };
+ok(run('S.cfg.autoReconnect') === true && JSON.parse(storage.polyv5_cfg).autoReconnect === true);
 const WARP_EPS_RE = /^(162\.159\.(192|193|195)\.\d+|188\.114\.\d+):\d{4,5}$/;
 
 // ---------------------------------------------------------------- config
@@ -301,4 +314,76 @@ ok(!obT.settings.servers[0].flow);                                     // trojan
 console.log('streamSettings: h2->tcp fallback, header values are arrays, REALITY guarded to tcp/grpc/xhttp');
 console.log('tlsSettings: no allowInsecure, fingerprints whitelisted, VLESS flow whitelisted');
 
-console.log(`ALL OK: ${checks} assertions`);
+async function checkV12Features() {
+  const configLink = 'vless://11111111-1111-1111-1111-111111111111@vpn.example:443?type=tcp&security=tls#backup-test';
+  run(`LS_.setItem('polyv5_servers', JSON.stringify([{id:'backup-test', name:'آزمایش', link:${JSON.stringify(configLink)}}]));
+    LS_.setItem('polyv5_warp', JSON.stringify({priv:'warp-private-key',token:'warp-token'}));
+    LS_.setItem('polyv5_cfg', JSON.stringify({autoReconnect:true,bypass:'com.example.app'}));
+    LS_.setItem('polyv5_reconnect_id', 'backup-test');`);
+  const backup = await run(`encryptBackupPayload(makeBackupPayload(), 'correct horse battery staple')`);
+  ok(backup.startsWith('RPVPN-BACKUP-1:'));
+  ok(!backup.includes('warp-private-key') && !backup.includes(configLink));
+  const payload = await run(`decryptBackupPayload(${JSON.stringify(backup)}, 'correct horse battery staple')`);
+  ok(payload.values.polyv5_warp.includes('warp-private-key'));
+  ok(payload.values.polyv5_servers.includes(configLink));
+  ok(payload.values.polyv5_cfg.includes('com.example.app'));
+  ok(payload.values.polyv5_reconnect_id === 'backup-test');
+
+  const missingKeyPayload = { ...payload, values: { ...payload.values } };
+  delete missingKeyPayload.values.polyv5_warp;
+  const incompleteBackup = await run(`encryptBackupPayload(${JSON.stringify(missingKeyPayload)}, 'test password')`);
+  let incompleteBackupRejected = false;
+  try { await run(`decryptBackupPayload(${JSON.stringify(incompleteBackup)}, 'test password')`); }
+  catch { incompleteBackupRejected = true; }
+  ok(incompleteBackupRejected);
+
+  let wrongPasswordRejected = false;
+  try { await run(`decryptBackupPayload(${JSON.stringify(backup)}, 'incorrect password')`); }
+  catch { wrongPasswordRejected = true; }
+  ok(wrongPasswordRejected);
+
+  const prefix = 'RPVPN-BACKUP-1:';
+  const envelope = JSON.parse(Buffer.from(backup.slice(prefix.length), 'base64').toString('utf8'));
+  const ciphertext = Buffer.from(envelope.data, 'base64');
+  ciphertext[0] ^= 1;
+  envelope.data = ciphertext.toString('base64');
+  const tampered = prefix + Buffer.from(JSON.stringify(envelope)).toString('base64');
+  let tamperedBackupRejected = false;
+  try { await run(`decryptBackupPayload(${JSON.stringify(tampered)}, 'correct horse battery staple')`); }
+  catch { tamperedBackupRejected = true; }
+  ok(tamperedBackupRejected);
+
+  run(`LS_.setItem('polyv5_servers', '[]'); restoreBackupPayload(${JSON.stringify(payload)})`);
+  ok(run(`JSON.parse(LS_.getItem('polyv5_servers'))[0].id`) === 'backup-test');
+
+  const privateLog = '{"privateKey":"warp-secret","token":"auth-secret","password":"pass-secret"}';
+  const unsafeLog = `vless://uuid@203.0.113.8:443 ${privateLog} https://sub.example/secret 11111111-1111-1111-1111-111111111111`;
+  const safeLog = run(`redactDiagnostics(${JSON.stringify(unsafeLog)})`);
+  for (const secret of ['warp-secret', 'auth-secret', 'pass-secret', '203.0.113.8',
+    'https://sub.example/secret', '11111111-1111-1111-1111-111111111111', 'uuid@']) {
+    ok(!safeLog.includes(secret));
+  }
+  ok(safeLog.includes('[CONFIG REDACTED]') && safeLog.includes('[URL REDACTED]'));
+
+  const decodedQr = run(`(function(){
+    var text=${JSON.stringify(configLink)}, qr=qrcode(0,'L'), quiet=4, scale=4;
+    qr.addData(text,'Byte'); qr.make();
+    var count=qr.getModuleCount(), width=(count+quiet*2)*scale;
+    var rgba=new Uint8ClampedArray(width*width*4);
+    for(var y=0;y<width;y++) for(var x=0;x<width;x++){
+      var r=Math.floor(y/scale)-quiet, c=Math.floor(x/scale)-quiet;
+      var dark=r>=0&&c>=0&&r<count&&c<count&&qr.isDark(r,c), i=(y*width+x)*4, v=dark?0:255;
+      rgba[i]=rgba[i+1]=rgba[i+2]=v; rgba[i+3]=255;
+    }
+    var result=jsQR(rgba,width,width,{inversionAttempts:'attemptBoth'});
+    return result&&result.data;
+  })()`);
+  ok(decodedQr === configLink);
+}
+
+checkV12Features().then(() => {
+  console.log(`ALL OK: ${checks} assertions`);
+}).catch(error => {
+  console.error(error.stack || error);
+  process.exitCode = 1;
+});

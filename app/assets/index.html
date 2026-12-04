@@ -218,6 +218,8 @@ select.sel{background:var(--card2);border:1px solid var(--line);color:var(--txt)
 #logbox{background:#0a0d12;border:1px solid var(--line);border-radius:var(--r);
   padding:12px;font-family:'JBMono',monospace;font-size:10.5px;line-height:1.75;
   color:#9fb3c8;max-height:70vh;overflow-y:auto;white-space:pre-wrap;word-break:break-all;direction:ltr;text-align:left}
+#qrImage{display:block;width:min(78vw,320px);height:auto;margin:14px auto;background:#fff;border-radius:12px}
+.qrScanInput{display:none}
 .subinfo{display:flex;gap:8px;margin-top:8px}
 .subinfo div{flex:1;background:var(--bg2);border-radius:10px;padding:8px;text-align:center}
 .subinfo .k{font-size:10px;color:var(--dim2)}
@@ -318,6 +320,10 @@ select.sel{background:var(--card2);border:1px solid var(--line);color:var(--txt)
       </div>
       <div style="display:flex;gap:10px;margin-top:6px">
         <div class="btn blk" id="btnShareAll">📤 اشتراک‌گذاری همه کانفیگ‌ها</div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:6px">
+      <div class="btn blk" id="btnQrScan">▦ اسکن QR کانفیگ</div>
+      <input class="qrScanInput" type="file" id="qrFile" accept="image/*" capture="environment">
       </div>
     </div>
 
@@ -447,9 +453,35 @@ select.sel{background:var(--card2);border:1px solid var(--line);color:var(--txt)
       </div>
       <div class="secthead"><div class="t">درباره</div></div>
       <div class="card">
-        <div class="srow"><div class="gr"><div class="t1">نسخه</div></div><div class="t2 mono">1.1.0 (2)</div></div>
+        <div class="srow"><div class="gr"><div class="t1">نسخه</div></div><div class="t2 mono">1.3.0 (4)</div></div>
         <div class="srow"><div class="gr"><div class="t1">هسته</div></div><div class="t2 mono" id="coreVer">Xray</div></div>
         <div class="srow"><div class="gr"><div class="t1">دستگاه</div></div><div class="t2 mono" id="devInfo" style="max-width:60%;text-align:left;overflow:hidden;text-overflow:ellipsis">—</div></div>
+      </div>
+      <div class="secthead"><div class="t">حریم خصوصی و پشتیبان‌گیری</div></div>
+      <div class="card">
+        <div class="srow"><div class="gr"><div class="t1">اتصال مجدد خودکار</div><div class="t2">پس از برگشت اینترنت یا بازکردن دوبارهٔ برنامه، اتصال قبلی را امتحان می‌کند</div></div><div class="sw on" id="swAutoReconnect"></div></div>
+        <div class="srow"><div class="gr"><div class="t1">Always-on و Kill switch</div><div class="t2">تنظیم از بخش VPN اندروید انجام می‌شود</div></div><div class="act" id="btnVpnGuide">راهنما</div></div>
+        <div style="font-size:10.5px;color:var(--dim2);line-height:1.8" id="privacySummary">اطلاعات برنامه روی دستگاه ذخیره می‌شود.</div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <div class="btn pri blk" id="btnBackup">🔒 پشتیبان رمزگذاری‌شده</div>
+          <div class="btn blk" id="btnRestore">بازیابی</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <div class="btn blk" id="btnQrCurrent">▦ QR کانفیگ فعلی</div>
+          <div class="btn blk" id="btnSafeLog">خروجی لاگ امن</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <div class="btn warn blk" id="btnClearWarp">حذف هویت WARP</div>
+          <div class="btn warn blk" id="btnClearData">پاک‌کردن داده‌ها</div>
+        </div>
+      </div>
+      <div class="card" style="font-size:10.5px;color:var(--dim2);line-height:1.8">
+        پشتیبان شامل کانفیگ‌ها، نشانی اشتراک‌ها، تنظیمات، فهرست دورزدن برنامه‌ها و هویت محرمانهٔ WARP است و با رمز شما رمزگذاری می‌شود. رمز را فراموش کنید، بازیابی ممکن نیست. اطلاعات برنامه در حافظهٔ خصوصی همین دستگاه ذخیره می‌شود.
+      </div>
+      <div class="card" style="font-size:10.5px;color:var(--dim2);line-height:1.8">
+        برای Kill switch: تنظیمات اندروید ← شبکه و اینترنت ← VPN ← چرخ‌دندهٔ Repower VPN ← Always-on VPN و در صورت تمایل Block connections without VPN. نام گزینه‌ها با توجه به سازنده فرق دارد؛ فعال‌سازی Kill switch ممکن است اینترنت را هنگام قطع VPN مسدود کند.
+      </div>
+      <div class="card">
         <div class="srow" id="rowReset"><div class="gr"><div class="t1 warn" style="color:var(--err)">بازنشانی کامل برنامه</div></div><div class="icbtn">⟳</div></div>
       </div>
     </div>
@@ -475,14 +507,17 @@ select.sel{background:var(--card2);border:1px solid var(--line);color:var(--txt)
   <div id="splash">
     <div class="logo"><svg viewBox="0 0 48 48"><path d="M24 4l16 6v12c0 11-7 18-16 22-9-4-16-11-16-22V10z"/><path d="M17 24l5 5 9-11"/></svg></div>
     <div class="nm">Repower VPN</div>
-    <div class="vd">v1.1.0</div>
+    <div class="vd">v1.2.0</div>
     <div class="spin"></div>
   </div>
 </div>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/qrcode_UTF8.js"></script>
+<script src="vendor/jsQR.js"></script>
 <script>
 'use strict';
 /* =====================================================================
-   VPN v1.1.0 — WebView UI
+   VPN v1.2.0 — WebView UI
    Bridge contract (native, AppBridge):
      connect(xrayJson, name) | disconnect() | getState() | getTraffic()->"rx,tx"
      fetchSub(url,id) -> __subres(id,{code,body,info,title,via,err})
@@ -508,6 +543,119 @@ var LS_=LS();
 function loadJSON(k,d){ try{ var v=LS_.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 function saveJSON(k,v){ try{ LS_.setItem(k,JSON.stringify(v)); }catch(e){} }
 
+/* ---------------- encrypted backup and privacy ---------------- */
+var BACKUP_PREFIX = 'RPVPN-BACKUP-1:';
+var BACKUP_KEYS = ['polyv5_servers','polyv5_subs','polyv5_cfg','polyv5_freeoff',
+  'polyv5_last','polyv5_lang','polyv5_warp','polyv5_reconnect_id','polyv5_substate',
+  'polyv5_tglast','polyv5_tgmsgs','polyv5_valstamp'];
+var BACKUP_ITERATIONS = 310000;
+function utf8Bytes(text){
+  var encoded=unescape(encodeURIComponent(text)), out=new Uint8Array(encoded.length);
+  for(var i=0;i<encoded.length;i++) out[i]=encoded.charCodeAt(i);
+  return out;
+}
+function utf8Text(bytes){
+  var binary='';
+  for(var i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+  return decodeURIComponent(escape(binary));
+}
+function bytesB64(bytes){
+  var binary='';
+  for(var i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+  return btoa(binary);
+}
+function b64Bytes(text){
+  var binary=atob(text), out=new Uint8Array(binary.length);
+  for(var i=0;i<binary.length;i++) out[i]=binary.charCodeAt(i);
+  return out;
+}
+function deriveBackupKey(password,salt,iterations){
+  if(!window.crypto || !window.crypto.subtle) return Promise.reject(new Error('Secure encryption is unavailable in this Android WebView.'));
+  return window.crypto.subtle.importKey('raw',utf8Bytes(password),'PBKDF2',false,['deriveKey'])
+    .then(function(material){ return window.crypto.subtle.deriveKey(
+      {name:'PBKDF2',salt:salt,iterations:iterations,hash:'SHA-256'},material,
+      {name:'AES-GCM',length:256},false,['encrypt','decrypt']); });
+}
+function encryptBackupPayload(payload,password){
+  var salt=window.crypto.getRandomValues(new Uint8Array(16));
+  var iv=window.crypto.getRandomValues(new Uint8Array(12));
+  return deriveBackupKey(password,salt,BACKUP_ITERATIONS).then(function(key){
+    return window.crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,utf8Bytes(JSON.stringify(payload)));
+  }).then(function(ciphertext){
+    return BACKUP_PREFIX+btoa(JSON.stringify({v:1,kdf:'PBKDF2-SHA-256',iterations:BACKUP_ITERATIONS,
+      salt:bytesB64(salt),iv:bytesB64(iv),data:bytesB64(new Uint8Array(ciphertext))}));
+  });
+}
+function decryptBackupPayload(backup,password){
+  if(typeof backup!=='string' || backup.length>500000 || backup.indexOf(BACKUP_PREFIX)!==0)
+    return Promise.reject(new Error('Invalid or oversized Repower VPN backup.'));
+  var envelope;
+  try{ envelope=JSON.parse(atob(backup.slice(BACKUP_PREFIX.length))); }catch(e){ return Promise.reject(new Error('Backup format is invalid.')); }
+  if(!envelope || envelope.v!==1 || envelope.kdf!=='PBKDF2-SHA-256'
+      || !Number.isInteger(envelope.iterations) || envelope.iterations<100000 || envelope.iterations>1000000)
+    return Promise.reject(new Error('Unsupported or invalid backup parameters.'));
+  var salt,iv,cipher;
+  try{ salt=b64Bytes(envelope.salt); iv=b64Bytes(envelope.iv); cipher=b64Bytes(envelope.data); }
+  catch(e){ return Promise.reject(new Error('Backup data is incomplete.')); }
+  if(salt.length!==16 || iv.length!==12 || cipher.length<17)
+    return Promise.reject(new Error('Backup data is incomplete.'));
+  return deriveBackupKey(password,salt,envelope.iterations).then(function(key){
+    return window.crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,cipher);
+  }).then(function(plain){
+    var payload=JSON.parse(utf8Text(new Uint8Array(plain)));
+    if(!payload || payload.app!=='RepowerVPN' || payload.v!==1 || !payload.values
+        || typeof payload.values!=='object' || Array.isArray(payload.values))
+      throw new Error('Backup contents are invalid.');
+    var valueKeys=Object.keys(payload.values);
+    if(valueKeys.length!==BACKUP_KEYS.length || BACKUP_KEYS.some(function(k){ return !Object.prototype.hasOwnProperty.call(payload.values,k); }))
+      throw new Error('Backup contents are incomplete.');
+    if(valueKeys.some(function(k){ return BACKUP_KEYS.indexOf(k)<0; }))
+      throw new Error('Backup contains unsupported app data.');
+    BACKUP_KEYS.forEach(function(k){
+      var value=payload.values[k];
+      if(value!==null && (typeof value!=='string' || value.length>1000000)) throw new Error('Backup contains invalid app data.');
+      if(typeof value==='string' && k!=='polyv5_reconnect_id') JSON.parse(value);
+    });
+    if(payload.nativeBypass!==null && typeof payload.nativeBypass!=='string') throw new Error('Backup settings are invalid.');
+    return payload;
+  });
+}
+function makeBackupPayload(){
+  var values={};
+  BACKUP_KEYS.forEach(function(k){ values[k]=LS_.getItem(k); });
+  return {app:'RepowerVPN',v:1,createdAt:new Date().toISOString(),values:values,
+    nativeBypass:AB?String(nbS('getBypass')||''):''};
+}
+function restoreBackupPayload(payload){
+  var before={};
+  BACKUP_KEYS.forEach(function(k){ before[k]=LS_.getItem(k); });
+  try{
+    BACKUP_KEYS.forEach(function(k){
+      var value=payload.values[k];
+      if(value===null) LS_.removeItem(k); else LS_.setItem(k,value);
+    });
+    if(AB) nb('setBypass',payload.nativeBypass||'');
+  }catch(e){
+    try{ BACKUP_KEYS.forEach(function(k){ if(before[k]===null) LS_.removeItem(k); else LS_.setItem(k,before[k]); }); }catch(rollbackError){}
+    throw new Error('Could not restore app data: '+e.message);
+  }
+}
+function redactDiagnostics(text){
+  return String(text||'')
+    .replace(/\b(?:vless|vmess|trojan|ss|socks):\/\/[^\s]+/gi,'[CONFIG REDACTED]')
+    .replace(/\bhttps?:\/\/[^\s]+/gi,'[URL REDACTED]')
+    .replace(/(["']?(?:uuid|token|access[_-]?token|refresh[_-]?token|password|passwd|secret(?:key)?|client[_-]?secret|private[_-]?key|priv|authorization)["']?\s*[:=]\s*["']?)[^"'\s,;&}]+["']?/gi,'$1[REDACTED]')
+    .replace(/\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/gi,'[UUID REDACTED]')
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[IP REDACTED]');
+}
+function privacySummary(){
+  var servers=loadJSON('polyv5_servers',[]), subs=loadJSON('polyv5_subs',[]);
+  var hasWarp=!!loadJSON('polyv5_warp',null);
+  var el=document.getElementById('privacySummary');
+  if(el) el.textContent=servers.length+' '+tr('کانفیگ روی دستگاه')+' · '+subs.length+' '+tr('اشتراک ذخیره‌شده')
+    +' · '+(hasWarp?tr('هویت محرمانهٔ WARP ذخیره است'):tr('هویت WARP ذخیره نیست'));
+}
+
 /* ---------------- app state ---------------- */
 var S = {
   state: 'disconnected',
@@ -517,7 +665,7 @@ var S = {
   subs: loadJSON('polyv5_subs', []),
   cfg: loadJSON('polyv5_cfg', {
     route:'smart', ads:true, fail:true, best:true, mtu:1500, loglevel:'warning',
-    autoSub:true, bypass:'', warpFb:true
+    autoSub:true, bypass:'', warpFb:true, autoReconnect:true
   }),
   ping: {},               // id -> ms (tcp)
   eping: {},              // id -> ms (xray e2e)
@@ -526,6 +674,7 @@ var S = {
   protoTab: 'all', srvFilter: '', testBusy: false,
   ipInfo: null, pendingConnect: null
 };
+if(typeof S.cfg.autoReconnect!=='boolean') S.cfg.autoReconnect=true;
 var BUILTIN_FREE = [
   {u:'https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/mix', n:'V2rayCollector (رایگان)', free:true},
   {u:'https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/vless', n:'V2rayCollector VLESS (رایگان)', free:true},
@@ -594,11 +743,11 @@ function handleState(s){
   }
   else if(s.indexOf('connected')===0){
     S.state='connected'; S.failTry=0; warpStreak=0;
+    if(S.curId) LS_.setItem('polyv5_reconnect_id',S.curId);
     setStateUI('متصل شد ✓', S.curId==='__warp__'?'ترافیک از شبکه وارپ کلادفلر عبور می‌کند':'ترافیک شما از طریق تونل عبور می‌کند');
     S.failIdx=0; refreshIp(true); if(S.cfg.fail) startStallWatch(); toast(tr('اتصال برقرار شد'),'ok');
     if(S.curId!=='__warp__'){
-      /* build the WARP identity NOW, while the tunnel carries data — on a filtered
-         network it can only be made from inside a working tunnel (mlmvpn measured this) */
+      /* Build the WARP identity while a working tunnel is available on filtered networks. */
       setTimeout(function(){
         if(S.state==='connected' && S.curId && S.curId!=='__warp__' && !warpIdNow() && !WARP.regBusy)
           warpRegister().catch(function(){});
@@ -1127,7 +1276,9 @@ function warpRegister(){
   if(WARP.regBusy) return Promise.reject(new Error('busy'));
   WARP.regBusy=true;
   renderWarpUI();
-  var kp=warpGenKeys();
+  var kp;
+  try{ kp=warpGenKeys(); }
+  catch(e){ WARP.regBusy=false; renderWarpUI(); return Promise.reject(e); }
   var serial=''; for(var i=0;i<16;i++) serial+=Math.floor(Math.random()*16).toString(16);
   var reg={ key:kp.pub, install_id:'', fcm_token:'', tos:new Date().toISOString(), model:'PC',
     serial_number:serial, os_version:'', key_type:'curve25519', tunnel_type:'wireguard', locale:'en_US' };
@@ -1204,8 +1355,8 @@ function updatePbtn(){
   else st.textContent=tr('اتصال');
 }
 document.getElementById('pbtn').addEventListener('click', function(){
-  if(S.state==='connected'||S.state==='noping'){ nb('disconnect'); handleState('disconnected'); _log('user: disconnect'); }
-  else if(S.state==='connecting'||S.state==='checking'||S.state==='asking'){ nb('disconnect'); handleState('disconnected'); _log('user: stop connect'); }
+  if(S.state==='connected'||S.state==='noping'){ LS_.removeItem('polyv5_reconnect_id'); nb('disconnect'); handleState('disconnected'); _log('user: disconnect'); }
+  else if(S.state==='connecting'||S.state==='checking'||S.state==='asking'){ LS_.removeItem('polyv5_reconnect_id'); nb('disconnect'); handleState('disconnected'); _log('user: stop connect'); }
   else { var id = S.curId || pickBest();
     if(!id){ /* nothing to connect with: WARP needs no config — connect it instead */
       if(S.cfg.warpFb!==false && connectWarp('no-config')) return;
@@ -1802,6 +1953,7 @@ bindSwitch('swFail','fail');
 bindSwitch('swBest','best');
 bindSwitch('swAutoSub','autoSub');
 bindSwitch('swWarpFb','warpFb');
+bindSwitch('swAutoReconnect','autoReconnect');
 
 /* ---------- WARP UI ---------- */
 function renderWarpUI(){
@@ -1868,7 +2020,7 @@ document.getElementById('rowReset').addEventListener('click', function(){
   openModal('<h3>'+tr('بازنشانی کامل؟')+'</h3><div style="font-size:12px;color:var(--dim);line-height:2">'+tr('همه سرورها، اشتراک‌ها و تنظیمات پاک می‌شوند.')+'</div>'
     +'<div style="display:flex;gap:8px;margin-top:12px"><div class="btn warn blk" id="mResetYes">'+tr('بله، پاک کن')+'</div><div class="btn blk" id="mResetNo">'+tr('انصراف')+'</div></div>');
   document.getElementById('mResetYes').addEventListener('click', function(){
-    ['polyv5_servers','polyv5_subs','polyv5_cfg','polyv5_substate','polyv5_last'].forEach(function(k){ LS_.removeItem(k); });
+    clearPrivacyData(true);
     location.reload();
   });
   document.getElementById('mResetNo').addEventListener('click', closeModal);
@@ -1876,8 +2028,10 @@ document.getElementById('rowReset').addEventListener('click', function(){
 
 /* ================= logs ================= */
 document.getElementById('logCopy').addEventListener('click', function(){
-  nb('copy', logs.join('\n'));
-  toast(tr('لاگ کپی شد'),'ok');
+  var native=nbS('getLog')||'';
+  var text=redactDiagnostics((native?String(native)+'\n---- UI ----\n':'')+logs.join('\n'));
+  nb('copy', text);
+  toast(tr('لاگ امن کپی شد'),'ok');
 });
 document.getElementById('btnQlog').addEventListener('click', function(){ showTab('pgLog'); });
 setInterval(function(){
@@ -1897,10 +2051,152 @@ function doShare(txt){
   if(!ok){ try{ nb('copy', txt); ok = true; }catch(e){} }
   return ok;
 }
+function showConfigQr(server){
+  var link=buildShareLink(server);
+  if(!link){ toast(tr('کانفیگ قابل اشتراک‌گذاری نیست'),'err'); return; }
+  try{
+    var qr=qrcode(0,'M'); qr.addData(link,'Byte'); qr.make();
+    openModal('<h3>'+tr('QR کانفیگ')+'</h3><div style="font-size:11px;color:var(--dim);line-height:1.8">'+tr('این تصویر حاوی اطلاعات اتصال است؛ آن را فقط با فرد مورداعتماد به اشتراک بگذارید.')+'</div>'
+      +'<img id="qrImage" alt="Configuration QR code" src="'+qr.createDataURL(5,4)+'">'
+      +'<div class="btn pri blk" id="qrShareLink">'+tr('اشتراک‌گذاری لینک')+'</div><div class="btn blk" id="qrClose" style="margin-top:8px">'+tr('بستن')+'</div>');
+    document.getElementById('qrShareLink').addEventListener('click',function(){ doShare(link); });
+    document.getElementById('qrClose').addEventListener('click',closeModal);
+  }catch(e){ _log('qr encode: '+e.message); toast(tr('ساخت QR ناموفق بود'),'err'); }
+}
+function acceptSharedText(text,origin){
+  var parsed=parseSubBody(String(text||'')).map(parseLink).filter(Boolean);
+  if(parsed.length){
+    var added=mergeServers(parsed,origin||'shared');
+    renderServers(); renderCur();
+    toast(added+' '+tr('کانفیگ اضافه شد'),added?'ok':'');
+    return true;
+  }
+  return false;
+}
+window.__sharedText=function(text){
+  var raw=String(text||'').trim();
+  if(!raw) return;
+  if(acceptSharedText(raw,'android-share')) return;
+  if(/^https?:\/\/\S+$/i.test(raw)){
+    openModal('<h3>'+tr('افزودن اشتراک؟')+'</h3><div style="direction:ltr;word-break:break-all;font-size:11px;color:var(--dim)">'+raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>'
+      +'<div class="btn pri blk" id="shareSubAdd">'+tr('افزودن اشتراک')+'</div><div class="btn blk" id="shareSubCancel" style="margin-top:8px">'+tr('انصراف')+'</div>');
+    document.getElementById('shareSubAdd').addEventListener('click',function(){
+      closeModal(); S.subs.push({u:raw,n:tr('اشتراک اشتراک‌گذاری‌شده')});
+      saveJSON('polyv5_subs',S.subs); renderSubs(); fetchSub(S.subs[S.subs.length-1]);
+    });
+    document.getElementById('shareSubCancel').addEventListener('click',closeModal);
+    return;
+  }
+  toast(tr('متن اشتراک‌گذاری‌شده کانفیگ ندارد'),'err');
+};
+document.getElementById('btnQrCurrent').addEventListener('click',function(){
+  var server=curSrv();
+  if(!server){ toast(tr('سروری انتخاب نشده'),'err'); return; }
+  showConfigQr(server);
+});
+document.getElementById('btnQrScan').addEventListener('click',function(){ document.getElementById('qrFile').click(); });
+document.getElementById('qrFile').addEventListener('change',function(){
+  var file=this.files&&this.files[0]; this.value='';
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onerror=function(){ toast(tr('خواندن تصویر ناموفق بود'),'err'); };
+  reader.onload=function(){
+    var image=new Image();
+    image.onerror=function(){ toast(tr('خواندن تصویر ناموفق بود'),'err'); };
+    image.onload=function(){
+      var scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
+      var canvas=document.createElement('canvas'), ctx;
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      try{
+        ctx=canvas.getContext('2d');
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        var result=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:'attemptBoth'});
+        if(!result || !acceptSharedText(result.data,'qr')) toast(tr('QR کانفیگ قابل خواندن نبود'),'err');
+      }catch(e){ _log('qr scan: '+e.message); toast(tr('خواندن QR ناموفق بود'),'err'); }
+    };
+    image.src=String(reader.result);
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('btnBackup').addEventListener('click',function(){
+  openModal('<h3>'+tr('پشتیبان رمزگذاری‌شده')+'</h3><div style="font-size:11px;color:var(--dim);line-height:1.8">'+tr('رمز حداقل ۸ نویسه باشد. پشتیبان فقط با همین رمز بازیابی می‌شود.')+'</div>'
+    +'<input class="in" id="backupPass" type="password" autocomplete="new-password" placeholder="'+tr('رمز پشتیبان')+'">'
+    +'<input class="in" id="backupPass2" type="password" autocomplete="new-password" placeholder="'+tr('تکرار رمز')+'">'
+    +'<div class="btn pri blk" id="backupCreate">'+tr('ساخت و اشتراک‌گذاری پشتیبان')+'</div><div class="btn blk" id="backupCancel" style="margin-top:8px">'+tr('انصراف')+'</div>');
+  document.getElementById('backupCancel').addEventListener('click',closeModal);
+  document.getElementById('backupCreate').addEventListener('click',function(){
+    var password=document.getElementById('backupPass').value, confirm=document.getElementById('backupPass2').value;
+    if(password.length<8){ toast(tr('رمز باید حداقل ۸ نویسه باشد'),'err'); return; }
+    if(password!==confirm){ toast(tr('رمزها یکسان نیستند'),'err'); return; }
+    var button=this; button.textContent=tr('در حال رمزگذاری…'); button.style.pointerEvents='none';
+    encryptBackupPayload(makeBackupPayload(),password).then(function(backup){
+      if(backup.length>480000) throw new Error('Backup is too large to share safely. Remove old configs and try again.');
+      closeModal();
+      if(!doShare(backup)) throw new Error('Android share sheet is unavailable.');
+      toast(tr('پشتیبان رمزگذاری و برای اشتراک‌گذاری آماده شد'),'ok');
+    }).catch(function(e){ button.style.pointerEvents=''; button.textContent=tr('ساخت و اشتراک‌گذاری پشتیبان'); _log('backup export: '+e.message); toast(e.message,'err'); });
+  });
+});
+document.getElementById('btnRestore').addEventListener('click',function(){
+  openModal('<h3>'+tr('بازیابی پشتیبان')+'</h3><textarea class="in mono" id="backupText" rows="5" placeholder="'+tr('متن پشتیبان RPVPN را جای‌گذاری کنید')+'" style="direction:ltr;text-align:left"></textarea>'
+    +'<input class="in" id="restorePass" type="password" autocomplete="current-password" placeholder="'+tr('رمز پشتیبان')+'">'
+    +'<div class="btn pri blk" id="backupRestore">'+tr('رمزگشایی و بازیابی')+'</div><div class="btn blk" id="restoreCancel" style="margin-top:8px">'+tr('انصراف')+'</div>');
+  document.getElementById('restoreCancel').addEventListener('click',closeModal);
+  document.getElementById('backupRestore').addEventListener('click',function(){
+    var backup=document.getElementById('backupText').value.trim(), password=document.getElementById('restorePass').value;
+    var button=this; button.textContent=tr('در حال بررسی رمز و پشتیبان…'); button.style.pointerEvents='none';
+    decryptBackupPayload(backup,password).then(function(payload){
+      var stamp=payload.createdAt?new Date(payload.createdAt).toLocaleString():'—';
+      openModal('<h3>'+tr('تأیید بازیابی')+'</h3><div style="font-size:12px;color:var(--dim);line-height:1.9">'+tr('داده‌های فعلی برنامه با پشتیبان جایگزین می‌شوند.')+'<br>'+stamp+'</div>'
+        +'<div class="btn warn blk" id="backupApply">'+tr('جایگزینی داده‌ها و راه‌اندازی مجدد')+'</div><div class="btn blk" id="backupApplyCancel" style="margin-top:8px">'+tr('انصراف')+'</div>');
+      document.getElementById('backupApply').addEventListener('click',function(){
+        try{ restoreBackupPayload(payload); location.reload(); }
+        catch(e){ _log('backup restore: '+e.message); toast(e.message,'err'); }
+      });
+      document.getElementById('backupApplyCancel').addEventListener('click',closeModal);
+    }).catch(function(e){
+      button.style.pointerEvents=''; button.textContent=tr('رمزگشایی و بازیابی');
+      _log('backup restore validation: '+e.message);
+      toast(tr('رمز اشتباه است یا پشتیبان معتبر نیست'),'err');
+    });
+  });
+});
+document.getElementById('btnSafeLog').addEventListener('click',function(){
+  var native=nbS('getLog')||'', safe=redactDiagnostics((native?String(native)+'\n---- UI ----\n':'')+logs.join('\n'));
+  if(!safe.trim()){ toast(tr('لاگی برای خروجی وجود ندارد'),'err'); return; }
+  nb('share',safe); toast(tr('لاگ پالایش‌شده برای اشتراک‌گذاری آماده شد'),'ok');
+});
+document.getElementById('btnVpnGuide').addEventListener('click',function(){
+  openModal('<h3>'+tr('محافظت اتصال اندروید')+'</h3><div style="font-size:12px;color:var(--dim);line-height:2">'+tr('تنظیمات دستگاه ← شبکه و اینترنت ← VPN ← چرخ‌دندهٔ Repower VPN. گزینهٔ Always-on VPN را روشن کنید؛ در صورت نیاز Block connections without VPN را نیز فعال کنید. در Android 7 مسیر و نام گزینه‌ها ممکن است متفاوت باشد. این گزینه‌ها را خود اندروید مدیریت می‌کند.')+'</div><div class="btn blk" id="vpnGuideClose">'+tr('متوجه شدم')+'</div>');
+  document.getElementById('vpnGuideClose').addEventListener('click',closeModal);
+});
+function clearPrivacyData(includeWarp){
+  var keys=['polyv5_servers','polyv5_subs','polyv5_cfg','polyv5_freeoff','polyv5_last','polyv5_lang',
+    'polyv5_reconnect_id','polyv5_substate','polyv5_tglast','polyv5_tgmsgs','polyv5_valstamp'];
+  if(includeWarp) keys.push('polyv5_warp');
+  keys.forEach(function(k){ LS_.removeItem(k); });
+  if(AB) nb('setBypass','');
+}
+document.getElementById('btnClearWarp').addEventListener('click',function(){
+  openModal('<h3>'+tr('حذف هویت WARP؟')+'</h3><div style="font-size:12px;color:var(--dim);line-height:1.9">'+tr('فقط اطلاعات هویت WARP پاک می‌شود؛ سایر تنظیمات دست‌نخورده می‌مانند.')+'</div>'
+    +'<div class="btn warn blk" id="clearWarpYes">'+tr('حذف هویت')+'</div><div class="btn blk" id="clearWarpNo" style="margin-top:8px">'+tr('انصراف')+'</div>');
+  document.getElementById('clearWarpYes').addEventListener('click',function(){
+    if(S.curId==='__warp__' && (S.state==='connected'||S.state==='noping')) nb('disconnect');
+    LS_.removeItem(WARP.KEY); closeModal(); renderWarpUI(); privacySummary(); toast(tr('هویت WARP حذف شد'),'ok');
+  });
+  document.getElementById('clearWarpNo').addEventListener('click',closeModal);
+});
+document.getElementById('btnClearData').addEventListener('click',function(){
+  openModal('<h3>'+tr('پاک‌کردن همهٔ داده‌های محلی؟')+'</h3><div style="font-size:12px;color:var(--dim);line-height:1.9">'+tr('کانفیگ‌ها، اشتراک‌ها، تنظیمات، هویت WARP و داده‌های ذخیره‌شده پاک می‌شوند. حذف از حافظهٔ برنامه، بازیابی تخصصی فایل از حافظهٔ فلش را تضمین‌شده ناممکن نمی‌کند.')+'</div>'
+    +'<div class="btn warn blk" id="clearAllYes">'+tr('پاک‌کردن داده‌ها')+'</div><div class="btn blk" id="clearAllNo" style="margin-top:8px">'+tr('انصراف')+'</div>');
+  document.getElementById('clearAllYes').addEventListener('click',function(){ clearPrivacyData(true); closeModal(); location.reload(); });
+  document.getElementById('clearAllNo').addEventListener('click',closeModal);
+});
 document.getElementById('btnShare').addEventListener('click', function(){
   var s = curSrv(), txt = null;
   if(s) txt = buildShareLink(s);
-  if(!txt) txt = 'Repower VPN v1.1.0';
+  if(!txt) txt = 'Repower VPN v1.2.0';
   toast(doShare(txt)? tr('صفحه اشتراک‌گذاری باز شد'):tr('اشتراک‌گذاری در دسترس نیست'), 'ok');
 });
 function toast(msg, cls){ msg = tr(msg);
@@ -2390,8 +2686,35 @@ var TR = {
   'هویت وارپ بازسازی شود؟':'Rebuild the WARP identity?',
   'هویت فعلی حذف و یک حساب تازه نزد کلادفلر ساخته می‌شود؛ اگر وارپ وصل است اول قطع می‌شود.':'The current identity is dropped and a fresh account is built at Cloudflare; a connected WARP is disconnected first.',
   'بازسازی':'Rebuild',
-  'هویتی ساخته نشده — با اولین اتصال موفق خودکار ساخته می‌شود':'No identity yet — built automatically after the first successful connect',
+  'هویتی ساخته نشده — برای ساخت این دکمه را بزنید':'No identity yet — tap here to create one',
   'در حال ساخت هویت وارپ…':'Building WARP identity…',
+  'کانفیگ اضافه شد':'configs added','کانفیگ قابل اشتراک‌گذاری نیست':'Config cannot be shared',
+  'QR کانفیگ':'Config QR','این تصویر حاوی اطلاعات اتصال است؛ آن را فقط با فرد مورداعتماد به اشتراک بگذارید.':'This image contains connection details; share it only with someone you trust.',
+  'اشتراک‌گذاری لینک':'Share link','بستن':'Close','QR کانفیگ قابل خواندن نبود':'Could not read a config QR code',
+  'خواندن تصویر ناموفق بود':'Could not read the image','خواندن QR ناموفق بود':'QR scan failed',
+  'افزودن اشتراک؟':'Add subscription?','افزودن اشتراک':'Add subscription',
+  'اشتراک اشتراک‌گذاری‌شده':'Shared subscription','انصراف':'Cancel',
+  'متن اشتراک‌گذاری‌شده کانفیگ ندارد':'Shared text does not contain a config',
+  'سروری انتخاب نشده':'No server selected','رمز باید حداقل ۸ نویسه باشد':'Password must be at least 8 characters',
+  'رمزها یکسان نیستند':'Passwords do not match','در حال رمزگذاری…':'Encrypting…',
+  'ساخت و اشتراک‌گذاری پشتیبان':'Create and share backup','پشتیبان رمزگذاری و برای اشتراک‌گذاری آماده شد':'Encrypted backup is ready to share',
+  'پشتیبان رمزگذاری‌شده':'Encrypted backup','رمز حداقل ۸ نویسه باشد. پشتیبان فقط با همین رمز بازیابی می‌شود.':'Use at least 8 characters. The backup can only be restored with this password.',
+  'رمز پشتیبان':'Backup password','تکرار رمز':'Confirm password',
+  'ساخت پشتیبان':'Create backup','بازیابی':'Restore','بازیابی پشتیبان':'Restore backup',
+  'متن پشتیبان RPVPN را جای‌گذاری کنید':'Paste the RPVPN backup text','در حال بررسی رمز و پشتیبان…':'Checking password and backup…',
+  'رمزگشایی و بازیابی':'Decrypt and restore','رمز اشتباه است یا پشتیبان معتبر نیست':'Wrong password or invalid backup',
+  'تأیید بازیابی':'Confirm restore','داده‌های فعلی برنامه با پشتیبان جایگزین می‌شوند.':'Current app data will be replaced by the backup.',
+  'جایگزینی داده‌ها و راه‌اندازی مجدد':'Replace data and restart','لاگ امن کپی شد':'Redacted log copied',
+  'لاگی برای خروجی وجود ندارد':'There are no logs to export','لاگ پالایش‌شده برای اشتراک‌گذاری آماده شد':'Redacted log is ready to share',
+  'محافظت اتصال اندروید':'Android connection protection',
+  'تنظیمات دستگاه ← شبکه و اینترنت ← VPN ← چرخ‌دندهٔ Repower VPN. گزینهٔ Always-on VPN را روشن کنید؛ در صورت نیاز Block connections without VPN را نیز فعال کنید. در Android 7 مسیر و نام گزینه‌ها ممکن است متفاوت باشد. این گزینه‌ها را خود اندروید مدیریت می‌کند.':'Open Android Settings → Network & Internet → VPN → the Repower VPN gear. Enable Always-on VPN; optionally enable Block connections without VPN. Menu names can differ on Android 7 and manufacturer builds. Android manages these options.',
+  'متوجه شدم':'Got it','حذف هویت WARP؟':'Remove WARP identity?',
+  'فقط اطلاعات هویت WARP پاک می‌شود؛ سایر تنظیمات دست‌نخورده می‌مانند.':'Only the WARP identity will be removed; other settings remain.',
+  'حذف هویت':'Remove identity','هویت WARP حذف شد':'WARP identity removed',
+  'پاک‌کردن همهٔ داده‌های محلی؟':'Clear all local data?',
+  'کانفیگ‌ها، اشتراک‌ها، تنظیمات، هویت WARP و داده‌های ذخیره‌شده پاک می‌شوند. حذف از حافظهٔ برنامه، بازیابی تخصصی فایل از حافظهٔ فلش را تضمین‌شده ناممکن نمی‌کند.':'Configs, subscriptions, settings, WARP identity, and cached data will be removed. Clearing app storage cannot guarantee forensic erasure from flash storage.',
+  'پاک‌کردن داده‌ها':'Clear data','کانفیگ روی دستگاه':'configs on device','اشتراک ذخیره‌شده':'saved subscriptions',
+  'اتصال مجدد خودکار':'Auto reconnect',
 };
 /* static full-page translation (exact text-node match) */
 var TX = {
@@ -2430,6 +2753,12 @@ var TX = {
   'پیش‌فرض ۱۵۰۰ (تغییر فقط در صورت مشکل)':'Default 1500 (change only if needed)',
   'لاگ هسته':'Core log','سطح لاگ Xray برای عیب‌یابی':'Xray log level for debugging',
   'درباره':'About','نسخه':'Version','هسته':'Core','دستگاه':'Device','بازنشانی کامل برنامه':'Full app reset',
+  'حریم خصوصی و پشتیبان‌گیری':'Privacy & backups','اتصال مجدد خودکار':'Auto reconnect',
+  'پس از برگشت اینترنت یا بازکردن دوبارهٔ برنامه، اتصال قبلی را امتحان می‌کند':'Retry the previous connection when internet returns or the app is reopened',
+  'Always-on و Kill switch':'Always-on & kill switch','تنظیم از بخش VPN اندروید انجام می‌شود':'Configure in Android VPN settings',
+  'راهنما':'Guide','پشتیبان رمزگذاری‌شده':'Encrypted backup','بازیابی':'Restore',
+  '▦ QR کانفیگ فعلی':'▦ Current config QR','خروجی لاگ امن':'Redacted log export',
+  'حذف هویت WARP':'Remove WARP identity','پاک‌کردن داده‌ها':'Clear app data',
   'لاگ سیستم':'System log','کپی':'Copy','در حال آماده‌سازی…':'Preparing…',
   'جستجوی سرور…':'Search servers…','＋ افزودن کانفیگ دستی':'＋ Add config manually',
   '📋 از کلیپ‌بورد':'📋 From clipboard','📤 اشتراک‌گذاری همه کانفیگ‌ها':'📤 Share all configs',
@@ -2446,6 +2775,10 @@ var TX = {
   'هویت وارپ':'WARP identity',
 };
 var TXS = {
+  'پشتیبان شامل کانفیگ‌ها، نشانی اشتراک‌ها، تنظیمات، فهرست دورزدن برنامه‌ها و هویت محرمانهٔ WARP است و با رمز پشتیبان رمزگذاری می‌شود. هویت WARP نیز هنگام استفاده با رمز جداگانه رمزگذاری می‌شود و در شروع برنامه قفل است. رمزها را فراموش کنید، بازیابی ممکن نیست.':
+    'The backup encrypts configs, subscription URLs, settings, app bypass choices, and the WARP identity with its backup password. The WARP identity is also encrypted at rest with a separate password and stays locked on app start. Forgotten passwords cannot be recovered.',
+  'برای Kill switch: تنظیمات اندروید ← شبکه و اینترنت ← VPN ← چرخ‌دندهٔ Repower VPN ← Always-on VPN و در صورت تمایل Block connections without VPN. نام گزینه‌ها با توجه به سازنده فرق دارد؛ فعال‌سازی Kill switch ممکن است اینترنت را هنگام قطع VPN مسدود کند.':
+    'For a kill switch: Android Settings → Network & Internet → VPN → Repower VPN gear → Always-on VPN and, if desired, Block connections without VPN. Names vary by manufacturer; the kill switch can block internet when the VPN disconnects.',
   'وارپ از شبکه کلادفلر استفاده می‌کند و به هیچ کانفیگ بیرونی نیاز ندارد':
     'WARP uses the Cloudflare network and needs no external config at all',
   'هر کانفیگ در سه مرحله بررسی می‌شود: ۱) سلامت ساختار و فیلدهای پروتکل ۲) دسترسی TCP به سرور ۳) تست واقعی اتصال با هسته Xray برای بهترین‌های لیست. پس از اجرا می‌توانید کانفیگ‌های خراب را با «پاکسازی» یک‌جا حذف کنید.':
@@ -2503,7 +2836,9 @@ var EN_TEXT = {
   curDet:'Pick one from Servers tab or use Auto connect', btnAuto:'⚡ Auto connect', btnReTest:'🧪 Test servers',
   freeRefresh:'Refresh', srvSearch:'', srvTestAll:'Ping all', srvCount:'0',
   btnAddLink:'＋ Add config manually', btnAddClip:'📋 From clipboard',
-  btnWarp:'🟠 WARP — no config',
+  btnWarp:'🟠 WARP — no config', btnQrScan:'▦ Scan config QR', btnQrCurrent:'▦ Current config QR',
+  btnBackup:'🔒 Encrypted backup', btnRestore:'Restore', btnSafeLog:'Safe log export',
+  btnClearWarp:'Remove WARP identity', btnClearData:'Clear app data', btnVpnGuide:'Guide',
   subRefreshAll:'🔄 Refresh all free sources', valRun:'▶ Run validation', valClean:'🧹 Clean broken',
   valFilter:'Broken only', logCopy:'Copy'
 };
@@ -2548,7 +2883,7 @@ function init(){
   var st = nbS('getState'); if(st) handleState(String(st));
   var firstRun = askLangFirst();
   var byp = nbS('getBypass'); if(byp && !S.cfg.bypass){ S.cfg.bypass=String(byp); saveJSON('polyv5_cfg',S.cfg); }
-  renderSubs(); renderServers(); renderCur(); renderSrcStatus(); valStampUI(); renderWarpUI();
+  renderSubs(); renderServers(); renderCur(); renderSrcStatus(); valStampUI(); renderWarpUI(); privacySummary();
   fetchIpViaRequest._noop=null;
   if(S.cfg.autoSub){
     var need = false;
@@ -2557,14 +2892,41 @@ function init(){
   }
   var last = LS_.getItem('polyv5_last');
   if(last && srvById(last) && !S.curId){ S.curId=last; renderCur(); }
+  var reconnectId=LS_.getItem('polyv5_reconnect_id');
+  if(reconnectId && S.cfg.autoReconnect && srvById(reconnectId)){
+    S.curId=reconnectId; renderCur();
+    setTimeout(function(){ if(S.state==='disconnected' || S.state==='error') doConnect(reconnectId,false); },1500);
+  }
+  var sharedText=nbS('getSharedText');
+  if(sharedText) setTimeout(function(){ window.__sharedText(sharedText); },300);
   try{ var dv = nbS('getDevice'); if(dv){ var el=document.getElementById('devInfo');
     try{ var j=JSON.parse(dv); el.textContent=(j.model||j.device||'')+' · Android '+(j.sdk||j.version||''); }catch(e){ el.textContent=String(dv).substr(0,60); } } }catch(e){}
   try{ var cv = nbS('getIps'); _log('ips: '+String(cv).substr(0,120)); }catch(e){}
-  _log('Repower VPN v1.1.0 UI ready, bridge='+(AB?'native':'MISSING')+', lang='+(LANG||'?'));
+  _log('Repower VPN v1.2.0 UI ready, bridge='+(AB?'native':'MISSING')+', lang='+(LANG||'?'));
   if(!firstRun) hideSplash(); else setTimeout(hideSplash, 1200);
 }
 document.addEventListener('DOMContentLoaded', init);
 if(document.readyState!=='loading') init();
+window.addEventListener('offline',function(){
+  if(S.state==='connected'||S.state==='noping'||S.state==='connecting') _log('network: offline; waiting for connectivity');
+});
+window.addEventListener('online',function(){
+  if(!S.cfg.autoReconnect) return;
+  var id=LS_.getItem('polyv5_reconnect_id');
+  if(!id || !srvById(id)) return;
+  setTimeout(function(){
+    if(S.cfg.autoReconnect && (S.state==='disconnected'||S.state==='error')){
+      _log('network: online; reconnecting previous server');
+      doConnect(id,false);
+    }
+  },1500);
+});
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible' && navigator.onLine && S.cfg.autoReconnect){
+    var id=LS_.getItem('polyv5_reconnect_id');
+    if(id && srvById(id) && (S.state==='disconnected'||S.state==='error')) doConnect(id,false);
+  }
+});
 </script>
 </body>
 </html>

@@ -1354,6 +1354,23 @@
     return-void
 .end method
 
+.method protected onNewIntent(Landroid/content/Intent;)V
+    .locals 1
+
+    invoke-super {p0, p1}, Landroid/app/Activity;->onNewIntent(Landroid/content/Intent;)V
+
+    invoke-virtual {p0, p1}, Lio/polyvpn/MainActivity;->setIntent(Landroid/content/Intent;)V
+
+    iget-object v0, p0, Lio/polyvpn/MainActivity;->web:Landroid/webkit/WebView;
+
+    if-eqz v0, :new_intent_done
+
+    invoke-virtual {v0}, Landroid/webkit/WebView;->reload()V
+
+    :new_intent_done
+    return-void
+.end method
+
 .method protected onCreate(Landroid/os/Bundle;)V
     .locals 4
 

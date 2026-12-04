@@ -521,6 +521,39 @@
     throw v1
 .end method
 
+.method public getSharedText()Ljava/lang/String;
+    .locals 3
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lio/polyvpn/MainActivity$Bridge;->this$0:Lio/polyvpn/MainActivity;
+
+    invoke-virtual {v0}, Lio/polyvpn/MainActivity;->getIntent()Landroid/content/Intent;
+
+    move-result-object v1
+
+    if-eqz v1, :no_shared_text
+
+    const-string v0, "android.intent.extra.TEXT"
+
+    invoke-virtual {v1, v0}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-virtual {v1, v0}, Landroid/content/Intent;->removeExtra(Ljava/lang/String;)V
+
+    move-object v0, v2
+
+    if-eqz v0, :no_shared_text
+
+    return-object v0
+
+    :no_shared_text
+    const-string v0, ""
+
+    return-object v0
+.end method
+
 .method public getState()Ljava/lang/String;
     .locals 1
     .annotation runtime Landroid/webkit/JavascriptInterface;

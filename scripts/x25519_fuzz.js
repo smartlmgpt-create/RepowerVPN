@@ -37,6 +37,7 @@ function makeEl() {
 const storage = {};
 const sandbox = {
   console, atob, btoa,
+  addEventListener() {},
   document: { getElementById: () => makeEl(), querySelector: () => makeEl(), querySelectorAll: () => [],
     addEventListener() {}, createElement: () => makeEl(), body: makeEl(), documentElement: makeEl(), readyState: 'loading', cookie: '' },
   navigator: { userAgent: 'node' },

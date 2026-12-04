@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build + sign Repower VPN 1.1.0 from the apktool project in ./app
+# Build + sign Repower VPN 1.2.0 from the apktool project in ./app
 # Set BT (build-tools path), KS, KS_PASS, and KS_ALIAS before running.
 set -e
 cd "$(dirname "$0")/.."
@@ -53,10 +53,10 @@ zip -0 -X -j Repower-unsigned.apk /tmp/arscfix/resources.arsc
 "$BT/zipalign" -f -p 4 Repower-unsigned.apk Repower-aligned.apk
 "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$KS_ALIAS" \
-  --out RepowerVpn-1.1.0.apk Repower-aligned.apk
+  --out RepowerVpn-1.2.0.apk Repower-aligned.apk
 
 # 4) verify
-"$BT/apksigner" verify RepowerVpn-1.1.0.apk && echo "APK verifies OK"
-"$BT/zipalign" -c -p 4 RepowerVpn-1.1.0.apk && echo "ALIGN OK"
-"$BT/aapt" dump badging RepowerVpn-1.1.0.apk 2>/dev/null | grep -E "^package|launchable|native-code"
-ls -la RepowerVpn-1.1.0.apk
+"$BT/apksigner" verify RepowerVpn-1.2.0.apk && echo "APK verifies OK"
+"$BT/zipalign" -c -p 4 RepowerVpn-1.2.0.apk && echo "ALIGN OK"
+"$BT/aapt" dump badging RepowerVpn-1.2.0.apk 2>/dev/null | grep -E "^package|launchable|native-code"
+ls -la RepowerVpn-1.2.0.apk

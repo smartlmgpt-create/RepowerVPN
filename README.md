@@ -2,7 +2,9 @@
 
 **Android VPN client with a WebView interface, Xray-based connections, and an optional Cloudflare WARP fallback.**
 
-This repository contains the Repower VPN 1.1.0 Android project and build helpers. The matching signed APK and native Xray libraries are provided as assets on the GitHub release. The Android project is apktool-based; some Android bridge classes are supplied as prebuilt DEX files.
+This repository contains the Repower VPN 1.2.0 Android source and build helpers. The latest published signed APK is still v1.1.0; v1.2.0 source builds are not signed with the v1.1.0 release key and cannot update that installation. The Android project is apktool-based; some Android bridge classes are supplied as prebuilt DEX files.
+
+**Privacy note:** Backups are password-encrypted, but the WARP identity stored by the app itself is not encrypted at rest in v1.2.0.
 
 [![Latest release](https://img.shields.io/github/v/release/smartlmgpt-create/RepowerVPN?label=release)](https://github.com/smartlmgpt-create/RepowerVPN/releases)
 [![GitHub stars](https://img.shields.io/github/stars/smartlmgpt-create/RepowerVPN?style=social)](https://github.com/smartlmgpt-create/RepowerVPN)
@@ -23,6 +25,8 @@ This repository contains the Repower VPN 1.1.0 Android project and build helpers
 - Subscription import and management
 - Connection monitoring and automatic failover
 - Optional Cloudflare WARP fallback
+- Encrypted configuration backups, QR import/export, and Android share-sheet import
+- Reconnect after network recovery or app resume, privacy controls, and redacted log export
 - English, Persian, and Russian interface
 - Xray native libraries for ARM64, ARMv7, x86, and x86_64
 
@@ -73,6 +77,17 @@ Before building, download the native-libraries ZIP from the release and extract 
 unzip RepowerVpn-1.1.0-native-libraries.zip -d app/lib
 ```
 
+On Windows, `scripts\build.ps1` provides a native PowerShell build and packages the four ABI libraries from a local source checkout. Set `ANDROID_SDK_ROOT` and pass that checkout with `-SourceDir`; the script prompts for the keystore password without saving it. For a disposable test build, `-UseDebugKey` uses Android's local debug key instead:
+
+```powershell
+$env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk"
+.\scripts\build.ps1 -SourceDir "C:\path\to\repower" -OutputPath ".\RepowerVpn-1.2.0.apk"
+# Or create a debug-signed APK for a fresh test install:
+.\scripts\build.ps1 -SourceDir "C:\path\to\repower" -UseDebugKey
+```
+
+An APK signed with a different key cannot update an existing installation; do not uninstall an app with local data just to test a debug-signed build.
+
 Optional JavaScript checks (Node.js 18+):
 
 ```bash
@@ -96,7 +111,9 @@ The signing keystore and its `.idsig` file are intentionally not included. Origi
 
 **کلاینت VPN اندرویدی با رابط WebView، اتصال مبتنی بر Xray و مسیر جایگزین اختیاری Cloudflare WARP.**
 
-این مخزن شامل پروژهٔ اندرویدی نسخهٔ ۱.۱.۰ و ابزارهای ساخت است. فایل APK امضاشده و کتابخانه‌های بومی Xray به‌صورت دارایی‌های صفحهٔ انتشار GitHub ارائه شده‌اند. پروژهٔ اندروید بر پایهٔ apktool آماده شده و بعضی کلاس‌های رابط اندروید به‌شکل فایل‌های DEX ازپیش‌ساخته‌شده ارائه شده‌اند.
+سورس این مخزن نسخهٔ ۱.۲.۰ است؛ آخرین APK امضاشدهٔ منتشرشده هنوز نسخهٔ ۱.۱.۰ است. بیلد سورس ۱.۲.۰ با کلید انتشار نسخهٔ ۱.۱.۰ امضا نشده و نمی‌تواند به‌روزرسانیِ آن نسخه باشد. پروژهٔ اندروید بر پایهٔ apktool آماده شده و بعضی کلاس‌های رابط اندروید به‌شکل فایل‌های DEX ازپیش‌ساخته‌شده ارائه شده‌اند.
+
+**نکتهٔ حریم خصوصی:** فایل‌های پشتیبان با رمز کاربر محافظت می‌شوند؛ اما هویت WARP ذخیره‌شده در برنامه در نسخهٔ ۱.۲.۰ هنگام ذخیره‌سازی رمزگذاری نمی‌شود.
 
 ## امکانات
 
@@ -104,6 +121,8 @@ The signing keystore and its `.idsig` file are intentionally not included. Origi
 - افزودن و مدیریت اشتراک‌ها
 - پایش اتصال و جابه‌جایی خودکار در صورت اختلال
 - مسیر جایگزین اختیاری Cloudflare WARP
+- پشتیبان رمزگذاری‌شدهٔ کانفیگ‌ها، ساخت و خواندن QR و دریافت کانفیگ از منوی اشتراک‌گذاری اندروید
+- اتصال مجدد پس از بازگشت اینترنت یا بازگشت به برنامه، ابزارهای حریم خصوصی و خروجی لاگ پالایش‌شده
 - رابط کاربری انگلیسی، فارسی و روسی
 - کتابخانه‌های بومی Xray برای ARM64، ARMv7، x86 و x86_64
 
@@ -153,6 +172,17 @@ bash scripts/build.sh
 ```bash
 unzip RepowerVpn-1.1.0-native-libraries.zip -d app/lib
 ```
+
+در ویندوز، اسکریپت `scripts\build.ps1` با PowerShell ساخت را انجام می‌دهد و کتابخانه‌های چهار ABI را از یک نسخهٔ محلی سورس می‌گیرد. متغیر `ANDROID_SDK_ROOT` را تنظیم و مسیر سورس را با `-SourceDir` بدهید؛ رمز keystore به‌صورت محلی پرسیده می‌شود و ذخیره نمی‌شود. برای ساخت آزمایشی موقت می‌توانید از `-UseDebugKey` استفاده کنید:
+
+```powershell
+$env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk"
+.\scripts\build.ps1 -SourceDir "C:\path\to\repower" -OutputPath ".\RepowerVpn-1.2.0.apk"
+# یا ساخت APK آزمایشی با کلید محلی اندروید:
+.\scripts\build.ps1 -SourceDir "C:\path\to\repower" -UseDebugKey
+```
+
+APK با کلید متفاوت نمی‌تواند روی نصب قبلی به‌روزرسانی شود؛ برای آزمایش APK آزمایشی، برنامهٔ دارای دادهٔ محلی را صرفاً برای نصب پاک نکنید.
 
 آزمون‌های اختیاری JavaScript (نیازمند Node.js نسخهٔ ۱۸ یا جدیدتر):
 
