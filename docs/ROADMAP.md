@@ -2,16 +2,19 @@
 
 This roadmap is a set of proposed priorities, not a promise or release schedule. Priorities may change based on maintainer capacity, user feedback, and upstream dependencies. Open an issue to discuss an idea before starting substantial work.
 
-## Current release
+## Current repository baseline
 
-- [x] Publish the Repower VPN 1.1.0 source and bilingual project documentation.
-- [x] Provide the signed APK and ABI-specific Xray libraries through the GitHub release.
-- [x] Document safe installation, checksums, build requirements, and current licensing status.
+The APK currently included in the repository is Repower VPN 1.2.0 (`versionCode` 3). These items describe that build; they do not imply that it is the latest GitHub Release.
+
+- [x] Support VLESS, VMess, Trojan, Shadowsocks, SOCKS, and HTTP configurations.
+- [x] Provide multi-source subscriptions with auto-refresh, Xray latency checks, best-server selection, and automatic failover.
+- [x] Include smart routing, per-app bypass, and the optional WARP fallback.
+- [x] Maintain the bilingual project documentation, safe-install guidance, build requirements, and licensing notes.
 
 ## Next priorities
 
 - [ ] Add a repeatable, non-secret CI workflow for source checks and build validation.
-- [ ] Document app permissions, local data handling, and privacy considerations.
+- [x] Document app permissions, local data handling, and privacy considerations.
 - [ ] Expand automated regression checks for configuration import and connection fallback.
 - [ ] Improve release notes and publish compatibility/testing information for each release.
 
@@ -31,16 +34,19 @@ Please open a GitHub Issue with the problem, expected benefit, and affected Andr
 
 این نقشه مجموعه‌ای از اولویت‌های پیشنهادی است، نه وعده یا زمان‌بندی انتشار. اولویت‌ها ممکن است با توجه به ظرفیت نگهداری، بازخورد کاربران و وابستگی‌های بالادستی تغییر کنند. پیش از شروع کار گسترده، برای گفتگو دربارهٔ ایده یک Issue باز کنید.
 
-## انتشار فعلی
+## نسخهٔ مبنای مخزن
 
-- [x] انتشار سورس Repower VPN نسخهٔ ۱.۱.۰ و مستندات دوزبانهٔ پروژه.
-- [x] ارائهٔ APK امضاشده و کتابخانه‌های Xray معماری‌های مختلف در GitHub Release.
-- [x] مستندسازی نصب امن، checksum، پیش‌نیازهای ساخت و وضعیت فعلی مجوزها.
+APK موجود در مخزن Repower VPN نسخهٔ ۱.۲.۰ (`versionCode` 3) است. موارد زیر قابلیت‌های همان نسخه‌اند و به معنی جدیدترین انتشار GitHub نیستند.
+
+- [x] پشتیبانی از کانفیگ‌های VLESS، VMess، Trojan، Shadowsocks، SOCKS و HTTP.
+- [x] اشتراک‌های چندمنبعی با به‌روزرسانی خودکار، بررسی تأخیر Xray، انتخاب بهترین سرور و failover خودکار.
+- [x] مسیریابی هوشمند، دورزدن VPN برای برنامه‌های انتخابی و مسیر جایگزین اختیاری WARP.
+- [x] نگهداری مستندات دوزبانهٔ پروژه، راهنمای نصب امن، پیش‌نیازهای ساخت و نکات مجوزدهی.
 
 ## اولویت‌های بعدی
 
 - [ ] افزودن CI قابل‌تکرار و بدون اطلاعات محرمانه برای بررسی سورس و اعتبارسنجی ساخت.
-- [ ] مستندسازی مجوزهای برنامه، نگهداری داده‌های محلی و نکات حریم خصوصی.
+- [x] مستندسازی مجوزهای برنامه، نگهداری داده‌های محلی و نکات حریم خصوصی.
 - [ ] گسترش آزمون‌های خودکار برای واردکردن کانفیگ و مسیر جایگزین اتصال.
 - [ ] بهبود یادداشت‌های انتشار و انتشار اطلاعات سازگاری/آزمایش برای هر نسخه.
 
