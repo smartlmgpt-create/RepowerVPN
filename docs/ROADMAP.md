@@ -4,7 +4,7 @@ This roadmap is a set of proposed priorities, not a promise or release schedule.
 
 ## Current repository baseline
 
-The APK currently included in the repository is Repower VPN 1.2.0 (`versionCode` 3). These items describe that build; they do not imply that it is the latest GitHub Release.
+The Android manifest in this repository identifies the app as Repower VPN 1.2.0 (`versionCode` 3). This describes the repository source and does not imply that a v1.2.0 APK is the latest GitHub Release.
 
 - [x] Support VLESS, VMess, Trojan, Shadowsocks, SOCKS, and HTTP configurations.
 - [x] Provide multi-source subscriptions with auto-refresh, Xray latency checks, best-server selection, and automatic failover.
@@ -14,7 +14,7 @@ The APK currently included in the repository is Repower VPN 1.2.0 (`versionCode`
 ## Next priorities
 
 - [ ] Add a repeatable, non-secret CI workflow for source checks and build validation.
-- [x] Document app permissions, local data handling, and privacy considerations.
+- [ ] Document app permissions, local data handling, and privacy considerations.
 - [ ] Expand automated regression checks for configuration import and connection fallback.
 - [ ] Improve release notes and publish compatibility/testing information for each release.
 
@@ -36,7 +36,7 @@ Please open a GitHub Issue with the problem, expected benefit, and affected Andr
 
 ## نسخهٔ مبنای مخزن
 
-APK موجود در مخزن Repower VPN نسخهٔ ۱.۲.۰ (`versionCode` 3) است. موارد زیر قابلیت‌های همان نسخه‌اند و به معنی جدیدترین انتشار GitHub نیستند.
+Manifest اندروید در مخزن، نسخهٔ برنامه را ۱.۲.۰ (`versionCode` 3) مشخص می‌کند. این مورد نسخهٔ سورس مخزن را بیان می‌کند و به معنی جدیدترین انتشار APK در GitHub نیست.
 
 - [x] پشتیبانی از کانفیگ‌های VLESS، VMess، Trojan، Shadowsocks، SOCKS و HTTP.
 - [x] اشتراک‌های چندمنبعی با به‌روزرسانی خودکار، بررسی تأخیر Xray، انتخاب بهترین سرور و failover خودکار.
@@ -46,7 +46,7 @@ APK موجود در مخزن Repower VPN نسخهٔ ۱.۲.۰ (`versionCode` 3) �
 ## اولویت‌های بعدی
 
 - [ ] افزودن CI قابل‌تکرار و بدون اطلاعات محرمانه برای بررسی سورس و اعتبارسنجی ساخت.
-- [x] مستندسازی مجوزهای برنامه، نگهداری داده‌های محلی و نکات حریم خصوصی.
+- [ ] مستندسازی مجوزهای برنامه، نگهداری داده‌های محلی و نکات حریم خصوصی.
 - [ ] گسترش آزمون‌های خودکار برای واردکردن کانفیگ و مسیر جایگزین اتصال.
 - [ ] بهبود یادداشت‌های انتشار و انتشار اطلاعات سازگاری/آزمایش برای هر نسخه.
 
