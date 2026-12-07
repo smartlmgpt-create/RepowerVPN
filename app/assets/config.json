@@ -1,0 +1,32 @@
+{
+  "app": "PolyVPN",
+  "version": "1.3.0",
+  "versionCode": 11,
+  "core": "Xray-core (AndroidLibXrayLite v26.11.26)",
+  "freeSources": [
+    "https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/mix",
+    "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt",
+    "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt"
+  ],
+  "protocols": [
+    "vless",
+    "vmess",
+    "trojan",
+    "shadowsocks",
+    "socks",
+    "http"
+  ],
+  "features": [
+    "Quick Settings connection tile and status notification actions",
+    "Persian, English, and Russian interface",
+    "launcher-app visibility for per-app VPN selection without broad package access",
+    "multi-source free subscriptions with auto-refresh",
+    "TCP + Xray end-to-end latency testing",
+    "best-server auto connect",
+    "auto failover watchdog",
+    "reality/tls/ws/grpc/xhttp support",
+    "iran-smart routing with geosite/geoip",
+    "per-app bypass"
+  ],
+  "notes": "UI is self-contained in index.html; this file is informational for future automation."
+}

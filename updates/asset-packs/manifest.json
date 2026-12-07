@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "packageName": "io.repower.vpn",
+  "version": 6,
+  "minVersionCode": 11,
+  "maxVersionCode": 999,
+  "file": "asset-pack-6.zip",
+  "size": 81784,
+  "sha256": "90d6d4aea736ae36424f38471cf7517c0740f1760ea5dedc153935ff30597e6a",
+  "description": {
+    "fa": "بسته یکپارچه ظاهر، تم، ترجمه و چیدمان تنظیمات",
+    "en": "Unified lightweight pack with themes, translations, native strings, and Settings layout fixes",
+    "ru": "Единый пакет тем, переводов и исправления настроек"
+  }
+}

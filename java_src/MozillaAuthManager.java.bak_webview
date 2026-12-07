@@ -1,0 +1,348 @@
+package io.polyvpn;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.util.Log;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+
+final class MozillaAuthManager {
+    private static final String TAG = "MozillaAuth";
+    private static final long PENDING_LIFETIME_MS = 10 * 60 * 1000L;
+    private static final int CONNECT_TIMEOUT_MS = 15000;
+    private static final int READ_TIMEOUT_MS = 20000;
+    private static final int MAX_RESPONSE_BYTES = 65536;
+    private static volatile boolean refreshInProgress;
+    private static volatile long refreshRetryAfterMs;
+    private static long authGeneration;
+
+    private MozillaAuthManager() {}
+
+    static String status(Context context) {
+        JSONObject result = new JSONObject();
+        try {
+            JSONObject tokens = MozillaTokenStore.readTokens(context);
+            String accessToken = tokens == null ? "" : tokens.optString("access_token", "");
+            String refreshToken = tokens == null ? "" : tokens.optString("refresh_token", "");
+            long expiresAt = tokens == null ? 0 : tokens.optLong("expires_at_ms", 0);
+            boolean signedIn = !accessToken.isEmpty() && expiresAt > System.currentTimeMillis();
+            if (!signedIn && !refreshToken.isEmpty() && MozillaOAuthConfig.isConfigured()) {
+                startRefresh(context, refreshToken);
+            }
+            String state = signedIn ? "signed_in"
+                    : refreshInProgress ? "refresh_pending"
+                    : !accessToken.isEmpty() || !refreshToken.isEmpty() ? "token_expired"
+                    : !MozillaOAuthConfig.isConfigured() ? "not_configured" : "signed_out";
+            result.put("configured", MozillaOAuthConfig.isConfigured());
+            result.put("signedIn", signedIn);
+            result.put("state", state);
+        } catch (Exception e) {
+            Log.e(TAG, "Could not read encrypted authentication state", e);
+            putStatus(result, "storage_error", false);
+        }
+        return result.toString();
+    }
+
+    static void start(Activity activity) {
+        if (!MozillaOAuthConfig.isConfigured()) {
+            notifyUi("not_configured", false);
+            return;
+        }
+
+        boolean pendingSaved = false;
+        try {
+            String verifier = OAuthPkce.createVerifier();
+            String state = OAuthPkce.createState();
+            JSONObject pending = new JSONObject();
+            pending.put("state", state);
+            pending.put("verifier", verifier);
+            pending.put("created_at_ms", System.currentTimeMillis());
+            MozillaTokenStore.savePending(activity, pending);
+            pendingSaved = true;
+
+            Uri authorization = Uri.parse(MozillaOAuthConfig.AUTHORIZATION_ENDPOINT).buildUpon()
+                    .appendQueryParameter("response_type", "code")
+                    .appendQueryParameter("client_id", MozillaOAuthConfig.CLIENT_ID)
+                    .appendQueryParameter("redirect_uri", MozillaOAuthConfig.REDIRECT_URI)
+                    .appendQueryParameter("scope", MozillaOAuthConfig.SCOPES)
+                    .appendQueryParameter("state", state)
+                    .appendQueryParameter("code_challenge", OAuthPkce.challenge(verifier))
+                    .appendQueryParameter("code_challenge_method", "S256")
+                    .build();
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, authorization));
+            notifyUi("authorization_pending", false);
+        } catch (ActivityNotFoundException e) {
+            if (pendingSaved) {
+                try {
+                    MozillaTokenStore.clearPending(activity);
+                } catch (Exception clearError) {
+                    Log.w(TAG, "Could not clear pending authorization state", clearError);
+                }
+            }
+            Log.w(TAG, "No browser can handle the authorization request");
+            notifyUi("browser_unavailable", false);
+        } catch (Exception e) {
+            if (pendingSaved) {
+                try {
+                    MozillaTokenStore.clearPending(activity);
+                } catch (Exception clearError) {
+                    Log.w(TAG, "Could not clear pending authorization state", clearError);
+                }
+            }
+            Log.w(TAG, "Could not prepare browser authorization: " + e.getClass().getSimpleName());
+            notifyUi(pendingSaved ? "authorization_failed" : "storage_error", false);
+        }
+    }
+
+    static void logout(Context context) {
+        try {
+            synchronized (MozillaAuthManager.class) {
+                authGeneration++;
+                refreshInProgress = false;
+                refreshRetryAfterMs = 0;
+                MozillaTokenStore.clearAll(context);
+            }
+            notifyUi("signed_out", false);
+        } catch (Exception e) {
+            Log.e(TAG, "Could not clear encrypted authentication state", e);
+            notifyUi("storage_error", false);
+        }
+    }
+
+    static void handleRedirect(Activity activity, Intent intent) {
+        Uri redirect = intent == null ? null : intent.getData();
+        if (!isExpectedRedirect(redirect)) return;
+        activity.setIntent(new Intent());
+        if (!MozillaOAuthConfig.isConfigured()) {
+            notifyUi("not_configured", false);
+            return;
+        }
+
+        try {
+            JSONObject pending = MozillaTokenStore.readPending(activity);
+            if (pending == null) {
+                notifyUi("invalid_state", false);
+                return;
+            }
+            long createdAt = pending.optLong("created_at_ms", 0);
+            String actualState = redirect.getQueryParameter("state");
+            String expectedState = pending.optString("state", "");
+            long age = System.currentTimeMillis() - createdAt;
+            if (createdAt <= 0 || age < 0 || age > PENDING_LIFETIME_MS
+                    || !OAuthPkce.matches(expectedState, actualState)) {
+                notifyUi("invalid_state", false);
+                return;
+            }
+
+            MozillaTokenStore.clearPending(activity);
+            if (redirect.getQueryParameter("error") != null) {
+                notifyUi("authorization_denied", false);
+                return;
+            }
+            String code = redirect.getQueryParameter("code");
+            String verifier = pending.optString("verifier", "");
+            if (code == null || code.isEmpty() || code.length() > 8192 || verifier.isEmpty()) {
+                notifyUi("authorization_failed", false);
+                return;
+            }
+
+            notifyUi("exchange_pending", false);
+            Context applicationContext = activity.getApplicationContext();
+            long generation = currentGeneration();
+            new Thread(() -> exchangeCode(applicationContext, code, verifier, generation), "mozilla-oauth-token")
+                    .start();
+        } catch (Exception e) {
+            Log.e(TAG, "Could not process OAuth redirect", e);
+            notifyUi("authorization_failed", false);
+        }
+    }
+
+    private static void exchangeCode(Context context, String code, String verifier, long generation) {
+        try {
+            String body = form("grant_type", "authorization_code")
+                    + "&" + form("code", code)
+                    + "&" + form("redirect_uri", MozillaOAuthConfig.REDIRECT_URI)
+                    + "&" + form("client_id", MozillaOAuthConfig.CLIENT_ID)
+                    + "&" + form("code_verifier", verifier);
+            requestTokens(context, body, "", generation);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not prepare token exchange: " + e.getClass().getSimpleName());
+            if (isCurrentGeneration(generation)) notifyUi("authorization_failed", false);
+        }
+    }
+
+    private static void startRefresh(Context context, String refreshToken) {
+        long now = System.currentTimeMillis();
+        final long generation;
+        synchronized (MozillaAuthManager.class) {
+            if (refreshInProgress || now < refreshRetryAfterMs) return;
+            refreshInProgress = true;
+            generation = authGeneration;
+        }
+        Context applicationContext = context.getApplicationContext();
+        new Thread(() -> refreshAccessToken(applicationContext, refreshToken, generation), "mozilla-oauth-refresh")
+                .start();
+    }
+
+    private static void refreshAccessToken(Context context, String refreshToken, long generation) {
+        try {
+            String body = form("grant_type", "refresh_token")
+                    + "&" + form("refresh_token", refreshToken)
+                    + "&" + form("client_id", MozillaOAuthConfig.CLIENT_ID);
+            requestTokens(context, body, refreshToken, generation);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not prepare token refresh: " + e.getClass().getSimpleName());
+            if (isCurrentGeneration(generation)) {
+                refreshRetryAfterMs = System.currentTimeMillis() + 60000L;
+                notifyUi("token_expired", false);
+            }
+        } finally {
+            synchronized (MozillaAuthManager.class) {
+                if (generation == authGeneration) refreshInProgress = false;
+            }
+        }
+    }
+
+    private static void requestTokens(Context context, String body, String previousRefreshToken, long generation) {
+        HttpURLConnection connection = null;
+        try {
+            URL endpoint = new URL(MozillaOAuthConfig.TOKEN_ENDPOINT);
+            connection = (HttpURLConnection) NetworkPolicy.openConnection(
+                    endpoint, NetworkPolicy.requiresTunnel());
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_MS);
+            connection.setInstanceFollowRedirects(false);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+
+            byte[] request = body.getBytes("UTF-8");
+            connection.setFixedLengthStreamingMode(request.length);
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(request);
+            }
+
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                if (isCurrentGeneration(generation)) {
+                    if (!previousRefreshToken.isEmpty()) {
+                        refreshRetryAfterMs = System.currentTimeMillis() + 60000L;
+                    }
+                    notifyUi(previousRefreshToken.isEmpty() ? "authorization_failed" : "token_expired", false);
+                }
+                return;
+            }
+            JSONObject response;
+            try (InputStream input = connection.getInputStream()) {
+                response = new JSONObject(readBounded(input));
+            }
+            String accessToken = response.optString("access_token", "");
+            long expiresIn = response.optLong("expires_in", 0);
+            if (accessToken.isEmpty() || expiresIn <= 0 || expiresIn > 31536000L) {
+                throw new IllegalArgumentException("Invalid OAuth token response");
+            }
+            JSONObject tokens = new JSONObject();
+            tokens.put("access_token", accessToken);
+            String newRefreshToken = response.optString("refresh_token", "");
+            tokens.put("refresh_token", newRefreshToken.isEmpty() ? previousRefreshToken : newRefreshToken);
+            tokens.put("token_type", response.optString("token_type", "Bearer"));
+            tokens.put("expires_at_ms", System.currentTimeMillis() + expiresIn * 1000L);
+            synchronized (MozillaAuthManager.class) {
+                if (generation != authGeneration) return;
+                MozillaTokenStore.saveTokens(context, tokens);
+                refreshRetryAfterMs = 0;
+            }
+            notifyUi("signed_in", true);
+        } catch (Exception e) {
+            Log.w(TAG, "OAuth token exchange failed: " + e.getClass().getSimpleName());
+            if (isCurrentGeneration(generation)) {
+                if (!previousRefreshToken.isEmpty()) {
+                    refreshRetryAfterMs = System.currentTimeMillis() + 60000L;
+                    notifyUi("token_expired", false);
+                } else {
+                    notifyUi("authorization_failed", false);
+                }
+            }
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static String readBounded(InputStream input) throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            if (output.size() + read > MAX_RESPONSE_BYTES) {
+                throw new IllegalArgumentException("OAuth response is too large");
+            }
+            output.write(buffer, 0, read);
+        }
+        return new String(output.toByteArray(), "UTF-8");
+    }
+
+    private static String form(String key, String value) throws Exception {
+        return URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8");
+    }
+
+    private static boolean isExpectedRedirect(Uri redirect) {
+        if (redirect == null || redirect.getFragment() != null) return false;
+        Uri expected = Uri.parse(MozillaOAuthConfig.REDIRECT_URI);
+        return equal(expected.getScheme(), redirect.getScheme())
+                && equal(expected.getHost(), redirect.getHost())
+                && equal(expected.getPath(), redirect.getPath());
+    }
+
+    private static boolean equal(String left, String right) {
+        return left == null ? right == null : left.equals(right);
+    }
+
+    private static long currentGeneration() {
+        synchronized (MozillaAuthManager.class) {
+            return authGeneration;
+        }
+    }
+
+    private static boolean isCurrentGeneration(long generation) {
+        synchronized (MozillaAuthManager.class) {
+            return generation == authGeneration;
+        }
+    }
+
+    private static void notifyUi(String state, boolean signedIn) {
+        JSONObject result = new JSONObject();
+        putStatus(result, state, signedIn);
+        String script = "window.__mozillaAuthChanged&&window.__mozillaAuthChanged("
+                + JSONObject.quote(result.toString()) + ")";
+        try {
+            Class<?> activity = Class.forName("io.polyvpn.MainActivity");
+            Method dispatch = activity.getDeclaredMethod("js", String.class);
+            dispatch.invoke(null, script);
+        } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException
+                 | InvocationTargetException | SecurityException e) {
+            Log.w(TAG, "Could not notify the active sign-in UI: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private static void putStatus(JSONObject result, String state, boolean signedIn) {
+        try {
+            result.put("configured", MozillaOAuthConfig.isConfigured());
+            result.put("signedIn", signedIn);
+            result.put("state", state);
+        } catch (Exception e) {
+            Log.e(TAG, "Could not create authentication status", e);
+        }
+    }
+}

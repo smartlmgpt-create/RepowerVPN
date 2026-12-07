@@ -1,0 +1,132 @@
+package io.polyvpn;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * افزودن حساب Firefox با یک کلیک — پورت منطق {@code MozillaSignInPage} از FenixScreen.kt.
+ *
+ * صفحه‌ی ورود خود موزیلا (accounts.firefox.com) در GeckoView باز می‌شود؛ کاربر ایمیل/رمز
+ * را می‌زند و کد ایمیل را هم همانجا می‌زند. اپ هر ثانیه localStorage صفحه را می‌خواند و
+ * وقتی یک session تأییدشده پیدا کرد، آن را به {@link FenixEngine#signInWithSession}
+ * می‌دهد. رمز هرگز از اپ عبور نمی‌کند.
+ *
+ * استفاده از درون BrowserActivity موجود: وقتی کاربر «افزودن حساب Fenix» را می‌زند، یک
+ * GeckoSession به ACCOUNTS_URL باز کن و {@link #start} را با آن صدا بزن.
+ */
+public final class FenixWebViewAuth {
+
+    private static final String TAG = "FenixWebAuth";
+    /** صفحه‌ی ورود/ساخت حساب خود موزیلا. */
+    public static final String ACCOUNTS_URL = "https://accounts.firefox.com/";
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final FenixEngine engine;
+    private org.mozilla.geckoview.GeckoSession session;
+    private boolean done;
+    private Listener listener;
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            if (done || session == null) return;
+            evaluateSession(new EvaluateCallback() {
+                @Override public void onResult(String json) {
+                    String s = decodeJsString(json);
+                    if (s.length() > 0 && !done) {
+                        try {
+                            JSONObject o = new JSONObject(s);
+                            String email = o.optString("e", "");
+                            String token = o.getString("s");
+                            done = true;
+                            stop();
+                            if (listener != null) listener.onSession(email, token);
+                        } catch (Exception e) {
+                            Log.w(TAG, "parse session failed: " + e.getClass().getSimpleName());
+                        }
+                    }
+                }
+            });
+            if (!done) handler.postDelayed(this, 1000L);
+        }
+    };
+
+    public FenixWebViewAuth(Context context) { this.engine = FenixEngine.init(context); }
+
+    public interface Listener {
+        /** وقتی یک session تأییدشده پیدا شد. روی main thread. */
+        void onSession(String email, String sessionToken);
+    }
+
+    /**
+     * polling را روی session شروع می‌کند. session باید ACCOUNTS_URL را بارگذاری کرده باشد.
+     * نوع واقعی GeckoView ({@code org.mozilla.geckoview.GeckoSession}) را بده.
+     */
+    public void start(org.mozilla.geckoview.GeckoSession session, Listener listener) {
+        this.session = session;
+        this.listener = listener;
+        this.done = false;
+        handler.postDelayed(poll, 1500L);
+    }
+
+    /** polling را متوقف می‌کند (وقتی کاربر برگشت یا session گرفته شد). */
+    public void stop() {
+        done = true;
+        handler.removeCallbacks(poll);
+    }
+
+    /** کوکی‌های WebView را به صفحه‌ی کنترل وارد می‌کند (پس از عبور از بررسی مرورگر). */
+    public static void importCookies(String host, String cookieHeader) {
+        FenixHttp.cookies.importFromWebView(host, cookieHeader);
+    }
+
+    /** پس از عبور از بررسی در مرورگر، UA آن را ثبت کن (fastly ممکن است به آن گره بزند). */
+    public static void checkPassed(String host, String userAgent) {
+        FenixHttp.checkPassed(host, userAgent);
+    }
+
+    // ── درونی ─────────────────────────────────────────────────────────────────────
+
+    private void evaluateSession(final EvaluateCallback cb) {
+        try {
+            org.mozilla.geckoview.GeckoResult<String> r = session.evaluate(READ_SESSION_JS);
+            r.then(value -> { cb.onResult(value); return null; }, exception -> { cb.onResult(null); return null; });
+        } catch (Throwable t) {
+            // GeckoView باید در classpath باشد (libs/geckoview-extracted/classes.jar که build.ps1
+            // در classpath می‌گذارد). در غیر اینصورت این متد در زمان اجرا استثنا می‌دهد.
+            Log.w(TAG, "evaluate failed: " + t.getClass().getSimpleName());
+            cb.onResult(null);
+        }
+    }
+
+    private interface EvaluateCallback { void onResult(String json); }
+
+    /**
+     * session تأییدشده‌ی صفحه، به‌صورت {"e":email,"s":token}، یا "" وقتی هنوز نیست.
+     * session که هنوز با کد ایمیل تأیید نشده گرفته نمی‌شود: موزیلا آن را verified:false
+     * می‌گذارد تا آنوقت.
+     */
+    private static final String READ_SESSION_JS =
+            "(function(){try{" +
+            "var a=JSON.parse(localStorage.getItem('__fxa_storage.accounts')||'{}')||{};" +
+            "var u=JSON.parse(localStorage.getItem('__fxa_storage.currentAccountUid')||'null');" +
+            "var x=(u&&a[u])||null;" +
+            "if(!x){for(var k in a){if(a[k]&&a[k].sessionToken){x=a[k];break;}}}" +
+            "if(!x||!x.sessionToken)return '';" +
+            "if(x.verified===false||x.sessionVerified===false)return '';" +
+            "return JSON.stringify({e:x.email||'',s:x.sessionToken});" +
+            "}catch(e){return '';}})()";
+
+    /** evaluate نتیجه را JSON-encoded string می‌دهد ("\"…\"" یا "null"). */
+    private static String decodeJsString(String raw) {
+        if (raw == null || raw.trim().length() == 0 || "null".equals(raw)) return "";
+        try {
+            return new JSONArray("[" + raw + "]").getString(0);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+}

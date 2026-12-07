@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "version": 2,
+  "translations": {
+    "fa": {
+      "متوجه شدم": "متوجه شدم"
+    },
+    "en": {
+      "متوجه شدم": "Understood"
+    },
+    "ru": {
+      "متوجه شدم": "Понятно"
+    }
+  },
+  "themes": {
+    "ocean": {
+      "name": {
+        "fa": "اقیانوس",
+        "en": "Ocean",
+        "ru": "Океан"
+      },
+      "colors": {
+        "bg": "#07141B",
+        "bg2": "#0B202A",
+        "card": "#102A35",
+        "card2": "#173744",
+        "line": "#28505B",
+        "txt": "#E7F7FA",
+        "dim": "#A0C2C9",
+        "dim2": "#6F969F",
+        "acc": "#55E0D0",
+        "acc2": "#57B6E8",
+        "warn": "#F5C76A",
+        "err": "#F07878",
+        "ok": "#55E0D0"
+      }
+    }
+  },
+  "layouts": {
+    "compact": {
+      "name": {
+        "fa": "فشرده",
+        "en": "Compact",
+        "ru": "Компактный"
+      },
+      "density": "compact"
+    },
+    "comfortable": {
+      "name": {
+        "fa": "راحت",
+        "en": "Comfortable",
+        "ru": "Удобный"
+      },
+      "density": "comfortable"
+    }
+  },
+  "featureFlags": {
+    "translationOverrides": true,
+    "customThemes": true,
+    "layoutTemplates": true,
+    "mozillaAuthPreview": false
+  },
+  "nativeText": {
+    "tileLabel": {
+      "fa": "رپاور",
+      "en": "Repower",
+      "ru": "Repower"
+    },
+    "tileDisconnected": {
+      "fa": "قطع · برای اتصال بزنید",
+      "en": "Disconnected · tap to connect",
+      "ru": "Отключено · нажмите для подключения"
+    },
+    "tileConnected": {
+      "fa": "متصل · برای قطع بزنید",
+      "en": "Connected · tap to disconnect",
+      "ru": "Подключено · нажмите для отключения"
+    },
+    "notificationFailure": {
+      "fa": "اتصال برقرار نشد؛ ترافیک تا تلاش مجدد یا قطع VPN مسدود می‌ماند.",
+      "en": "Connection failed; traffic stays blocked until retry or VPN disconnect.",
+      "ru": "Не удалось подключиться; трафик заблокирован до повтора или отключения VPN."
+    },
+    "notificationDisconnect": {
+      "fa": "قطع اتصال",
+      "en": "Disconnect",
+      "ru": "Отключить"
+    }
+  }
+}

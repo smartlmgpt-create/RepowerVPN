@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "packageName": "io.repower.vpn",
+  "version": 3,
+  "minVersionCode": 999,
+  "file": "content-pack-3.json",
+  "size": 2640,
+  "sha256": "2732a0dc31e8c2760daed463b7dc46f9db193fde9d5d726cc5e708929c50c194",
+  "description": {
+    "fa": "تکمیل ترجمه انگلیسی و روسی بخش ظاهر.",
+    "en": "Adds English and Russian translations for the Appearance section.",
+    "ru": "Добавлен перевод раздела оформления."
+  }
+}

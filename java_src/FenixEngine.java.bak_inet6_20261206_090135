@@ -1,0 +1,473 @@
+package io.polyvpn;
+
+import android.content.Context;
+import android.util.Log;
+
+import org.json.JSONObject;
+
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * موتور FENIX — پورت هم‌زمان (بدون coroutine) از {@code FenixEngine}.
+ *
+ * گردآور: ورود/افزودن حساب، فهرست سرورها و پینگ، و اتصال. {@link #connect()} یک
+ * proxy-pass تازه از Guardian، یک سرور Fastly که از این خط پاسخ می‌دهد، و یک JSON
+ * تنظیمات Xray کامپایلشده با آن proxy-pass تولید می‌کند و برمی‌گرداند.
+ *
+ * درز فاز ۲: {@link TunnelLauncher}. اگر تنظیم نشده باشد، connect فقط config را
+ * برمی‌گرداند (برای آزمایش فاز ۱). وقتی فاز ۲ یک کلاینت HTTP/2 proxy + وصل TUN→SOCKS
+ * پیاده کند، launcher آن را فعال می‌کند.
+ */
+public final class FenixEngine {
+
+    private static final String TAG = "FenixEngine";
+    private static final String NODE_ID = "fenix";
+    /** حداقل بایتِ باقی‌مانده‌ی قابل‌قبول برای یک حساب. */
+    private static final long MIN_LEFT_BYTES = 5L * 1024 * 1024;
+    /** پورت پیش‌فرض SOCKS محلیِ Xray؛ با 1080ِ GeckoView تداخل ندارد. */
+    private static final int DEFAULT_LOCAL_PORT = 10800;
+
+    private static volatile FenixEngine instance;
+
+    private final Context app;
+    private final FenixStore store;
+    private final FenixAuth auth;
+
+    private volatile List<FenixServers.Server> servers = Collections.emptyList();
+    private volatile Map<String, Long> pings = Collections.emptyMap();
+    private volatile String country;
+    private volatile int localPort = DEFAULT_LOCAL_PORT;
+    private volatile boolean wantConnected;
+
+    /** درز فاز ۲؛ null یعنی فقط config تولید کن. */
+    private volatile TunnelLauncher launcher;
+
+    private FenixEngine(Context context) {
+        this.app = context.getApplicationContext();
+        this.store = new FenixStore(this.app);
+        this.auth = new FenixAuth(store);
+        this.country = store.country();
+    }
+
+    /** singleton؛ thread-safe. */
+    public static FenixEngine init(Context context) {
+        if (instance == null) {
+            synchronized (FenixEngine.class) {
+                if (instance == null) instance = new FenixEngine(context);
+            }
+        }
+        return instance;
+    }
+
+    public static FenixEngine get() {
+        if (instance == null) throw new IllegalStateException("FenixEngine not initialized; call init(context) first");
+        return instance;
+    }
+
+    public static boolean isInitialized() { return instance != null; }
+
+    public void setLauncher(TunnelLauncher l) { this.launcher = l; }
+    public void setLocalPort(int port) { this.localPort = port; }
+    public int localPort() { return localPort; }
+
+    // ── نوع‌های عمومی ───────────────────────────────────────────────────────────────
+
+    /** دلیل شکست اتصال. */
+    public enum Failure {
+        SIGNED_OUT, CHALLENGE, QUOTA, OFFLINE, SERVER_DOWN, NO_DATA, VPN_REFUSED, UNKNOWN
+    }
+
+    /** یک اتصال موفق: چیزی که تونل را بالا می‌آورد. */
+    public static final class Connection {
+        public final String countryCode;
+        public final String serverHost;
+        public final int serverPort;
+        public final List<String> paths;          // آدرس‌های حرفی سرور
+        public final String proxyPass;            // JWT proxy-pass
+        public final String accountEmail;
+        public final boolean http1;
+        /** JSON کامل تنظیمات Xray — آنچه فاز ۲ اجرا می‌کند. */
+        public final String xrayConfig;
+        /** localPort که SOCKS محلی روی آن گوش می‌دهد. */
+        public final int localPort;
+        public final long latencyMs;              // -1 یعنی اندازه‌گیری نشد
+        Connection(String cc, String host, int port, List<String> paths, String pass,
+                   String email, boolean http1, String cfg, int localPort, long ms) {
+            this.countryCode = cc; this.serverHost = host; this.serverPort = port;
+            this.paths = paths; this.proxyPass = pass; this.accountEmail = email;
+            this.http1 = http1; this.xrayConfig = cfg; this.localPort = localPort; this.latencyMs = ms;
+        }
+    }
+
+    /** نتیجه‌ی connect: یا موفق یا شکست با دلیل. */
+    public static final class Result {
+        public final Connection connection;
+        public final Failure failure;
+        public final String message;
+        private Result(Connection c) { this.connection = c; this.failure = null; this.message = null; }
+        private Result(Failure f, String m) { this.connection = null; this.failure = f; this.message = m; }
+        public boolean ok() { return connection != null; }
+        static Result ok(Connection c) { return new Result(c); }
+        static Result fail(Failure f) { return new Result(f, null); }
+        static Result fail(Failure f, String m) { return new Result(f, m); }
+    }
+
+    /** درز فاز ۲: اجرای config و وصل TUN به SOCKS محلی. */
+    public interface TunnelLauncher {
+        /**
+         * تونل را با config بالا بیاور. true اگر واقعاً برقرار شد (می‌توان یک canary
+         * از درون تونل بزنی)، false اگر نه. ms یا زمان canary یا -1.
+         */
+        boolean start(String xrayConfig, int localPort, Connection conn, CanarySink canary);
+        /** تونل را پایین بیاور. */
+        void stop();
+    }
+
+    /** launcher با این، زمان canary را گزارش می‌کند (-1 یعنی بی‌پاسخ). */
+    public interface CanarySink { void onCanary(long ms); }
+
+    // ── حساب‌ها ────────────────────────────────────────────────────────────────────
+
+    public List<FenixStore.Acct> accounts() { return store.accounts(); }
+
+    /** ورود با ایمیل/رمز. true اگر کد ایمیل لازم است. */
+    public boolean signIn(String email, String password) throws Exception {
+        return auth.signIn(email, password);
+    }
+
+    public void verifyCode(String code) throws Exception { auth.verifyCode(code); }
+
+    /** افزودن حساب با sessionای که از WebView گرفته‌ای (یک‌کلیکی). */
+    public void signInWithSession(String email, String sessionToken) throws Exception {
+        auth.signInWithSession(email, sessionToken);
+    }
+
+    public void removeAccount(String id) {
+        store.remove(id);
+        if (id.equals(store.activeId())) store.setActiveId(null);
+    }
+
+    public void signOut() {
+        for (FenixStore.Acct a : new ArrayList<>(store.accounts())) store.markSignedOut(a.id);
+        store.setActiveId(null);
+    }
+
+    // ── سرورها / کشور / پینگ ──────────────────────────────────────────────────────
+
+    public List<FenixServers.Server> refreshServers(boolean force) throws Exception {
+        List<FenixServers.Server> list = FenixServers.list(store, force);
+        if (!list.isEmpty()) servers = list;
+        return servers;
+    }
+
+    public List<FenixServers.Server> servers() { return servers; }
+
+    public String country() { return country; }
+
+    public void setCountry(String code) {
+        if (code == null || code.equals(country)) return;
+        country = code;
+        store.setCountry(code);
+    }
+
+    public Map<String, Long> pings() { return pings; }
+
+    public void pingAll(final PingListener listener) {
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    List<FenixServers.Server> s = new ArrayList<>(servers);
+                    if (s.isEmpty()) s = refreshServers(true);
+                    final List<FenixServers.Server> toPing = new ArrayList<>();
+                    for (FenixServers.Server x : s) if (!FenixServers.RECOMMENDED.equals(x.country)) toPing.add(x);
+                    Map<String, Long> m = FenixServers.pingAll(toPing, new FenixServers.PingSink() {
+                        public void onPing(String cc, long ms) {
+                            if (listener != null) listener.onPing(cc, ms);
+                        }
+                    });
+                    store.savePings(m);
+                    pings = m;
+                    if (listener != null) listener.done(m);
+                } catch (Exception e) {
+                    Log.w(TAG, "pingAll failed: " + e.getClass().getSimpleName());
+                }
+            }
+        }, "fenix-ping").start();
+    }
+
+    public interface PingListener {
+        void onPing(String country, long ms);
+        void done(Map<String, Long> all);
+    }
+
+    // ── اتصال ──────────────────────────────────────────────────────────────────────
+
+    /**
+     * برقراری تونل. هم‌زمان (blocking) — از یک thread worker صدا بزن.
+     * proxy-pass تازه می‌گیرد، سرور زنده پیدا می‌کند، config کامپایل می‌کند، و در صورت
+     * تنظیم launcher آن را بالا می‌آورد.
+     */
+    public Result connect() {
+        wantConnected = true;
+        try {
+            if (store.accounts().isEmpty()) return Result.fail(Failure.SIGNED_OUT);
+
+            List<FenixServers.Server> cands;
+            try { cands = candidates(); }
+            catch (FenixAuth.ChallengeNeeded e) { return Result.fail(Failure.CHALLENGE, e.host); }
+            if (cands.isEmpty()) return Result.fail(servers.isEmpty() ? Failure.OFFLINE : Failure.SERVER_DOWN);
+
+            // اولین سرور (حداکثر سه‌تا) که از این خط به یک هندشیک TLS پاسخ می‌دهد.
+            FenixServers.Server target = null;
+            List<String> paths = null;
+            for (int i = 0; i < cands.size() && i < 3; i++) {
+                if (!wantConnected) return Result.fail(Failure.UNKNOWN);
+                FenixServers.Server s = cands.get(i);
+                List<InetAddress> addrs = FenixServers.resolve(s.host);
+                InetAddress alive = null;
+                for (InetAddress a : addrs) { if (FenixServers.handshakeMs(s, 4000, a) != null) { alive = a; break; } }
+                if (alive == null) continue;
+                InetAddress standby = null;
+                for (InetAddress a : addrs) {
+                    if (a.equals(alive)) continue;
+                    if (FenixServers.isV6(a) != (alive instanceof Inet6Address)) { standby = a; break; }
+                }
+                if (standby == null) {
+                    for (InetAddress a : addrs) if (!a.equals(alive)) { standby = a; break; }
+                }
+                target = s;
+                paths = new ArrayList<>();
+                paths.add(stripScope(alive));
+                if (standby != null) paths.add(stripScope(standby));
+                break;
+            }
+            if (target == null) return Result.fail(Failure.SERVER_DOWN);
+
+            // حداکثر دو حساب: تونلی که چیزی حمل نمی‌کند یک‌بار با حساب بعدی امتحان می‌شود.
+            Set<String> tried = new HashSet<>();
+            for (int attempt = 0; attempt < 2; attempt++) {
+                if (!wantConnected) return Result.fail(Failure.UNKNOWN);
+                AccountPass picked;
+                try { picked = pickAccount(tried); }
+                catch (FenixAuth.ChallengeNeeded e) { return Result.fail(Failure.CHALLENGE, e.host); }
+                if (picked == null) {
+                    return Result.fail(tried.isEmpty() ? lastPickFailure : Failure.NO_DATA);
+                }
+                tried.add(picked.id);
+
+                for (boolean http1 : new boolean[]{ store.http1(), !store.http1() }) {
+                    if (!wantConnected) return Result.fail(Failure.UNKNOWN);
+                    String cfg = compile(target, paths, picked.pass.token, http1);
+                    Connection conn = new Connection(target.country, target.host, target.port,
+                            new ArrayList<>(paths), picked.pass.token, picked.email, http1, cfg, localPort, -1L);
+
+                    if (launcher == null) {
+                        // فاز ۱: launcher نیست؛ config آماده برگردانده می‌شود.
+                        Log.i(TAG, "compiled config (no launcher): " + target.country + " " + target.host
+                                + " via " + paths.get(0) + " h" + (http1 ? 1 : 2));
+                        if (http1 != store.http1()) store.setHttp1(http1);
+                        store.setActiveId(picked.id);
+                        store.setLastUsed(picked.id, System.currentTimeMillis());
+                        return Result.ok(conn);
+                    }
+
+                    final long[] msHolder = new long[]{-1L};
+                    boolean up = false;
+                    try {
+                        up = launcher.start(cfg, localPort, conn, new CanarySink() {
+                            public void onCanary(long ms) { msHolder[0] = ms; }
+                        });
+                    } catch (Exception e) {
+                        Log.w(TAG, "launcher.start threw: " + e.getClass().getSimpleName());
+                        up = false;
+                    }
+                    if (up) {
+                        if (http1 != store.http1()) store.setHttp1(http1);
+                        store.setActiveId(picked.id);
+                        store.setLastUsed(picked.id, System.currentTimeMillis());
+                        Log.i(TAG, "CONNECTED " + target.country + " " + target.host + " via " + paths.get(0)
+                                + " h" + (http1 ? 1 : 2) + " in " + msHolder[0] + " ms");
+                        Connection withMs = new Connection(conn.countryCode, conn.serverHost, conn.serverPort,
+                                conn.paths, conn.proxyPass, conn.accountEmail, conn.http1, conn.xrayConfig,
+                                conn.localPort, msHolder[0]);
+                        return Result.ok(withMs);
+                    }
+                    Log.w(TAG, target.host + ": no request went through over HTTP/" + (http1 ? "1.1" : "2"));
+                }
+            }
+            if (launcher != null) try { launcher.stop(); } catch (Exception ignored) {}
+            return Result.fail(Failure.NO_DATA);
+        } catch (FenixAuth.ChallengeNeeded e) {
+            return Result.fail(Failure.CHALLENGE, e.host);
+        } catch (java.io.IOException e) {
+            return Result.fail(Failure.OFFLINE, e.getClass().getSimpleName());
+        } catch (Exception e) {
+            Log.w(TAG, "connect crashed", e);
+            return Result.fail(Failure.UNKNOWN, e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * connect روی یک thread worker؛ نتیجه به listener داده می‌شود. چون sandbox بعد از
+     * پایان turn کارها را نگه نمی‌دارد، listener باید فایل/وضعیت را در همان اجرا بنویسد.
+     */
+    public void connectAsync(final ConnectListener listener) {
+        new Thread(new Runnable() {
+            public void run() {
+                final Result r = connect();
+                if (listener != null) listener.onResult(r);
+            }
+        }, "fenix-connect").start();
+    }
+
+    public interface ConnectListener { void onResult(Result result); }
+
+    public void disconnect() {
+        wantConnected = false;
+        if (launcher != null) try { launcher.stop(); } catch (Exception ignored) {}
+    }
+
+    // ── درونی ─────────────────────────────────────────────────────────────────────
+
+    private Failure lastPickFailure = Failure.UNKNOWN;
+
+    private static final class AccountPass {
+        final String id;
+        final String email;
+        final FenixStore.Pass pass;
+        AccountPass(String id, String email, FenixStore.Pass pass) { this.id = id; this.email = email; this.pass = pass; }
+    }
+
+    /** حسابی برای اتصال: قدیمی‌ترین‌استفاده اول، ردکردنِ امضا-خارج/تمام‌شده. */
+    private AccountPass pickAccount(Set<String> exclude) throws Exception {
+        List<FenixStore.Acct> order = new ArrayList<>();
+        for (FenixStore.Acct a : store.accounts()) {
+            if (!a.signedOut && !exclude.contains(a.id)) order.add(a);
+        }
+        Collections.sort(order, new java.util.Comparator<FenixStore.Acct>() {
+            public int compare(FenixStore.Acct a, FenixStore.Acct b) { return Long.compare(a.lastUsedAt, b.lastUsedAt); }
+        });
+        Failure last = null;
+        for (FenixStore.Acct a : order) {
+            FenixStore.Quota q = a.quota;
+            if (q != null && q.remaining != null && q.remaining < MIN_LEFT_BYTES
+                    && (q.resetAt == null || q.resetAt > FenixAuth.now())
+                    && System.currentTimeMillis() - q.at < 6L * 3600_000L) {
+                last = Failure.QUOTA; continue;
+            }
+            try {
+                FenixStore.Pass pass = tunnelPass(a.id, true);
+                if (pass.quotaRemaining != null && pass.quotaRemaining < MIN_LEFT_BYTES) {
+                    last = Failure.QUOTA; continue;
+                }
+                return new AccountPass(a.id, a.email, pass);
+            } catch (FenixGuardian.QuotaExhausted e) {
+                store.setQuota(a.id, new FenixStore.Quota(
+                        a.quota != null ? a.quota.limit : null, 0L,
+                        a.quota != null ? a.quota.resetAt : null, System.currentTimeMillis()));
+                last = Failure.QUOTA;
+            } catch (FenixAuth.SignedOut e) {
+                last = Failure.SIGNED_OUT;
+            } catch (FenixAuth.ChallengeNeeded e) {
+                // بررسی مرورگر لازم است؛ چون pickAccount قبل از catch عمومی گرفته می‌شود.
+                lastPickFailure = Failure.CHALLENGE;
+                return null;
+            } catch (java.io.IOException e) {
+                lastPickFailure = Failure.OFFLINE;
+                return null;
+            } catch (Exception e) {
+                last = Failure.UNKNOWN;
+            }
+        }
+        lastPickFailure = last != null ? last : Failure.SIGNED_OUT;
+        return null;
+    }
+
+    /** proxy-pass تازه از Guardian، با تلاش دوباره روی access token باطل‌شده. */
+    private FenixStore.Pass tunnelPass(String id, boolean force) throws Exception {
+        try {
+            FenixStore.Pass pass = FenixGuardian.pass(auth.accessToken(id, force));
+            store.setPass(id, pass);
+            if (pass.quotaRemaining != null || pass.quotaLimit != null || pass.quotaReset != null) {
+                FenixStore.Acct a = store.account(id);
+                store.setQuota(id, new FenixStore.Quota(
+                        pass.quotaLimit, pass.quotaRemaining, pass.quotaReset, System.currentTimeMillis()));
+            }
+            return pass;
+        } catch (FenixGuardian.Rejected e) {
+            // ممکن است access token باطل شده باشد؛ یک‌بار تمدید اجباری.
+            FenixStore.Pass pass = FenixGuardian.pass(auth.accessToken(id, true));
+            store.setPass(id, pass);
+            return pass;
+        }
+    }
+
+    /** سرورهای انتخاب فعلی: سریع‌ترین برای FASTEST. */
+    private List<FenixServers.Server> candidates() throws Exception {
+        if (servers.isEmpty()) refreshServers(true);
+        List<FenixServers.Server> all = servers;
+        if (all.isEmpty()) return Collections.emptyList();
+        List<FenixServers.Server> real = new ArrayList<>();
+        for (FenixServers.Server s : all) if (!FenixServers.RECOMMENDED.equals(s.country)) real.add(s);
+        String c = country;
+        if (FenixServers.RECOMMENDED.equals(c)) {
+            List<FenixServers.Server> out = new ArrayList<>();
+            for (FenixServers.Server s : all) if (FenixServers.RECOMMENDED.equals(s.country)) out.add(s);
+            out.addAll(fastestFirst(real).subList(0, Math.min(2, real.size())));
+            return out;
+        }
+        if (FenixServers.FASTEST.equals(c)) return fastestFirst(real);
+        List<FenixServers.Server> out = new ArrayList<>();
+        for (FenixServers.Server s : real) if (s.country.equals(c)) out.add(s);
+        return out;
+    }
+
+    private List<FenixServers.Server> fastestFirst(List<FenixServers.Server> list) {
+        if (System.currentTimeMillis() - store.pingsAt() > 30L * 60_000L || pings.isEmpty()) {
+            Map<String, Long> m = FenixServers.pingAll(list, null);
+            store.savePings(m);
+            pings = m;
+        }
+        final Map<String, Long> p = pings;
+        List<FenixServers.Server> ok = new ArrayList<>();
+        for (FenixServers.Server s : list) {
+            Long v = p.get(s.country);
+            if (v != null && v >= 0) ok.add(s);
+        }
+        Collections.sort(ok, new java.util.Comparator<FenixServers.Server>() {
+            public int compare(FenixServers.Server a, FenixServers.Server b) {
+                return Long.compare(p.get(a.country), p.get(b.country));
+            }
+        });
+        return ok;
+    }
+
+    private String compile(FenixServers.Server server, List<String> paths, String token, boolean http1) {
+        // quicSink: در پروژه‌ی کامل از XrayJsonGenerator می‌آید؛ اینجا null (با «blocked»).
+        return FenixConfig.tunnel(server, paths, token, localPort, null, http1, onCellular());
+    }
+
+    private boolean onCellular() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.NetworkInfo info = cm.getActiveNetworkInfo();
+            return info != null && info.getType() == android.net.ConnectivityManager.TYPE_MOBILE;
+        } catch (Exception e) { return false; }
+    }
+
+    private static String stripScope(InetAddress a) {
+        String h = a.getHostAddress();
+        int pct = h.indexOf('%');
+        return pct > 0 ? h.substring(0, pct) : h;
+    }
+}

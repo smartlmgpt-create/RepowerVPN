@@ -1,0 +1,9 @@
+*.apk
+*.log
+*.tmp
+libs/geckoview-extracted/
+app/build/
+updater-dex/
+updater-classes/
+.gradle/
+build/

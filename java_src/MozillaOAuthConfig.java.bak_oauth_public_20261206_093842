@@ -1,0 +1,38 @@
+package io.polyvpn;
+
+import android.net.Uri;
+
+import java.net.URL;
+
+final class MozillaOAuthConfig {
+    static final String CLIENT_ID = "";
+    static final String AUTHORIZATION_ENDPOINT = "";
+    static final String TOKEN_ENDPOINT = "";
+    static final String SCOPES = "";
+    static final String REDIRECT_URI = "io.repower.vpn:/oauth2redirect";
+
+    private MozillaOAuthConfig() {}
+
+    static boolean isConfigured() {
+        if (empty(CLIENT_ID) || empty(SCOPES) || !isHttps(AUTHORIZATION_ENDPOINT)
+                || !isHttps(TOKEN_ENDPOINT)) {
+            return false;
+        }
+        Uri redirect = Uri.parse(REDIRECT_URI);
+        return redirect.getScheme() != null && redirect.getPath() != null;
+    }
+
+    private static boolean isHttps(String value) {
+        if (empty(value)) return false;
+        try {
+            URL url = new URL(value);
+            return "https".equalsIgnoreCase(url.getProtocol()) && url.getHost().length() > 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean empty(String value) {
+        return value == null || value.trim().length() == 0;
+    }
+}
